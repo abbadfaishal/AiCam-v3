@@ -446,19 +446,15 @@
             transition: transform .16s ease, border-color .16s ease, background .16s ease;
         }
         #quick-theme-panel .theme-option[aria-pressed="true"] {
-            border-color: #FFD60A;
-            background: rgba(255,214,10,.13);
-            box-shadow: 0 0 0 1px rgba(255,214,10,.18);
-        }
-        #quick-theme-panel .theme-swatch {
-            width: 29px; height: 29px; border-radius: 50%; flex: 0 0 auto;
-            border: 1px solid rgba(255,255,255,.35);
+            border-color: rgba(255,255,255,.85);
+            background: rgba(255,255,255,.12);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.3);
         }
         #quick-theme-panel .theme-option:active { transform: scale(.97); }
-        #camera-viewport[data-theme="liquid-glass"] #quick-theme-panel .theme-option { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.24); }
-        #camera-viewport[data-theme="midnight-pro"] #quick-theme-panel .theme-option { background: rgba(12,29,51,.88); border-color: rgba(77,168,255,.3); }
-        #camera-viewport[data-theme="warm-film"] #quick-theme-panel .theme-option { background: rgba(54,35,25,.9); border-color: rgba(211,157,104,.28); }
-        #camera-viewport[data-theme="matte-black"] #quick-theme-panel .theme-option { background: rgba(5,5,6,.98); border-color: rgba(255,255,255,.18); }
+        #camera-viewport[data-theme="liquid-glass"] #quick-theme-panel .theme-option { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.28); }
+        #camera-viewport[data-theme="midnight-pro"] #quick-theme-panel .theme-option { background: rgba(12,29,51,.88); border-color: rgba(255,255,255,.24); }
+        #camera-viewport[data-theme="warm-film"] #quick-theme-panel .theme-option { background: rgba(54,35,25,.9); border-color: rgba(255,255,255,.24); }
+        #camera-viewport[data-theme="matte-black"] #quick-theme-panel .theme-option { background: rgba(5,5,6,.98); border-color: rgba(255,255,255,.2); }
         #quick-settings-grid[hidden], #quick-theme-panel[hidden] { display: none !important; }
 
     </style>
@@ -729,14 +725,10 @@
                     </button>
 
 
-                    <!-- Row 5: Theme selector -->
-                    <button onclick="showQuickThemePanel()" class="col-span-3 flex items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/5 py-3 px-4 group">
-                        <div id="qs-theme" class="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-[#FFD60A] border border-white/20">STD</div>
-                        <div class="text-left">
-                            <div class="text-[10px] font-bold tracking-wider text-white/85">TEMA TAMPILAN</div>
-                            <div id="qs-theme-name" class="text-[11px] text-white/55 mt-0.5">Standard • Ubah tampilan kamera</div>
-                        </div>
-                        <span class="ml-auto text-white/50 text-lg">›</span>
+                    <!-- Row 5: Theme selector - clean monochrome text only -->
+                    <button onclick="showQuickThemePanel()" class="col-span-3 flex flex-col items-start justify-center gap-1 rounded-2xl border border-white/15 bg-white/5 py-3 px-4 text-left group">
+                        <span class="text-[11px] font-bold tracking-wider text-white">TEMA TAMPILAN</span>
+                        <span id="qs-theme-name" class="text-[10px] text-white/60">Standard • Ubah tampilan kamera</span>
                     </button>
 
                 </div>
@@ -748,26 +740,21 @@
                         </div>
                         <button onclick="backToQuickSettingsGrid()" class="rounded-full px-3 py-2 text-[10px] font-bold text-white/80 bg-white/10 border border-white/10">Kembali</button>
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" class="theme-option" data-theme-choice="standard" onclick="setAppTheme('standard')">
-                            <span class="theme-swatch" style="background:linear-gradient(145deg,#111 50%,#FFD60A 50%)"></span>
-                            <span><span class="block text-[11px] font-bold">Standard</span><span class="block text-[9px] opacity-60 mt-0.5">Tampilan asli</span></span>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button type="button" class="theme-option" data-theme-choice="standard" aria-pressed="false" onclick="setAppTheme('standard')">
+                            <span class="min-w-0"><span class="block text-[12px] font-bold text-white">Standard</span><span class="block text-[10px] text-white/55 mt-1">Tampilan asli, sederhana</span></span>
                         </button>
-                        <button type="button" class="theme-option" data-theme-choice="liquid-glass" onclick="setAppTheme('liquid-glass')">
-                            <span class="theme-swatch" style="background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(130,180,255,.35))"></span>
-                            <span><span class="block text-[11px] font-bold">Liquid Glass</span><span class="block text-[9px] opacity-60 mt-0.5">Kaca transparan</span></span>
+                        <button type="button" class="theme-option" data-theme-choice="liquid-glass" aria-pressed="false" onclick="setAppTheme('liquid-glass')">
+                            <span class="min-w-0"><span class="block text-[12px] font-bold text-white">Liquid Glass</span><span class="block text-[10px] text-white/55 mt-1">Panel kaca transparan dan blur</span></span>
                         </button>
-                        <button type="button" class="theme-option" data-theme-choice="midnight-pro" onclick="setAppTheme('midnight-pro')">
-                            <span class="theme-swatch" style="background:linear-gradient(145deg,#06152b,#2779cf)"></span>
-                            <span><span class="block text-[11px] font-bold">Midnight Pro</span><span class="block text-[9px] opacity-60 mt-0.5">Biru gelap</span></span>
+                        <button type="button" class="theme-option" data-theme-choice="midnight-pro" aria-pressed="false" onclick="setAppTheme('midnight-pro')">
+                            <span class="min-w-0"><span class="block text-[12px] font-bold text-white">Midnight Pro</span><span class="block text-[10px] text-white/55 mt-1">Panel gelap dengan aksen biru</span></span>
                         </button>
-                        <button type="button" class="theme-option" data-theme-choice="warm-film" onclick="setAppTheme('warm-film')">
-                            <span class="theme-swatch" style="background:linear-gradient(145deg,#2b1d16,#d39d68)"></span>
-                            <span><span class="block text-[11px] font-bold">Warm Film</span><span class="block text-[9px] opacity-60 mt-0.5">Hangat analog</span></span>
+                        <button type="button" class="theme-option" data-theme-choice="warm-film" aria-pressed="false" onclick="setAppTheme('warm-film')">
+                            <span class="min-w-0"><span class="block text-[12px] font-bold text-white">Warm Film</span><span class="block text-[10px] text-white/55 mt-1">Nuansa hangat analog</span></span>
                         </button>
-                        <button type="button" class="theme-option col-span-2" data-theme-choice="matte-black" onclick="setAppTheme('matte-black')">
-                            <span class="theme-swatch" style="background:linear-gradient(145deg,#050506,#555)"></span>
-                            <span><span class="block text-[11px] font-bold">Matte Black</span><span class="block text-[9px] opacity-60 mt-0.5">Hitam solid minimalis</span></span>
+                        <button type="button" class="theme-option" data-theme-choice="matte-black" aria-pressed="false" onclick="setAppTheme('matte-black')">
+                            <span class="min-w-0"><span class="block text-[12px] font-bold text-white">Matte Black</span><span class="block text-[10px] text-white/55 mt-1">Hitam solid minimalis</span></span>
                         </button>
                     </div>
                 </div>
@@ -1815,9 +1802,7 @@
                 button.setAttribute('aria-pressed', button.dataset.themeChoice === safeTheme ? 'true' : 'false');
             });
             const info = APP_THEME_OPTIONS[safeTheme];
-            const badge = document.getElementById('qs-theme');
             const name = document.getElementById('qs-theme-name');
-            if (badge) badge.textContent = info.short;
             if (name) name.textContent = info.label + ' • Aktif';
             showToast('Tema tampilan: ' + info.label);
         }
