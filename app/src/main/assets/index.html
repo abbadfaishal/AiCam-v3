@@ -578,6 +578,21 @@
         }
 
     
+        /* AiCamera 4.4 camera-control refinement */
+        #webcam-source { object-fit:cover !important; image-rendering:auto; z-index:0; }
+        #lut-preview-canvas { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; z-index:1; }
+        #aspect-ratio-guide { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border:1px solid rgba(255,255,255,.82); border-radius:3px; box-shadow:0 0 0 9999px rgba(0,0,0,.20); pointer-events:none; z-index:4; transition:width .18s ease,height .18s ease; }
+        #side-camera-actions { position:absolute; right:3.5%; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; align-items:center; gap:8px; z-index:5; }
+        #side-camera-actions button { width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,.30); color:rgba(255,255,255,.95); background:rgba(20,20,22,.36); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); touch-action:manipulation; }
+        #btn-record { border-width:2px !important; border-color:rgba(255,255,255,.66) !important; background:rgba(255,255,255,.07) !important; box-shadow:0 2px 16px rgba(0,0,0,.24),inset 0 0 0 1px rgba(255,255,255,.08) !important; -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+        #capture-controls { gap:0 !important; }
+        #camera-control-dock { gap:4px !important; }
+        #zoom-control-wrapper { bottom:calc(150px + env(safe-area-inset-bottom)) !important; }
+        #camera-mode-selector { padding:5px 12px !important; gap:8px !important; background:rgba(10,10,12,.28) !important; border-color:rgba(255,255,255,.10) !important; }
+        #camera-mode-selector .mode-btn { min-height:32px !important; padding:5px 7px !important; font-size:10px !important; letter-spacing:.025em !important; color:rgba(255,255,255,.72) !important; }
+        #camera-mode-selector .mode-btn[aria-pressed="true"] { color:#fff !important; text-shadow:0 0 10px rgba(255,255,255,.25); }
+        @media (orientation:portrait) { #camera-control-dock { gap:3px !important; } #capture-controls { height:76px !important; } #side-camera-actions { right:4% !important; gap:7px !important; } #side-camera-actions button { width:42px; height:42px; } #zoom-control-wrapper { bottom:calc(150px + env(safe-area-inset-bottom)) !important; } }
+        @media (max-width:360px) and (orientation:portrait) { #side-camera-actions { right:2% !important; } #side-camera-actions button { width:39px; height:39px; } #zoom-control-wrapper { bottom:calc(146px + env(safe-area-inset-bottom)) !important; } }
         /* Compact top stack: AiCamera + 4K/30 + camera controls together; timecode below. */
         #top-toolbar {
             display: flex !important; flex-direction: column !important;
@@ -626,6 +641,8 @@
         <!-- 1. LAYER VIEWFINDER -->
         <canvas id="viewfinder-canvas" class="hidden"></canvas>
         <video id="webcam-source" autoplay playsinline muted onclick="handleTapToFocus(event)"></video>
+        <canvas id="lut-preview-canvas" aria-hidden="true"></canvas>
+        <div id="aspect-ratio-guide" class="hidden" aria-hidden="true"></div>
 
         <!-- First-launch permission screen: no simulated camera scene is shown. -->
         <div id="permission-screen" class="absolute inset-0 z-[60] flex items-center justify-center bg-black px-8 text-center">
@@ -716,18 +733,18 @@
             </button>
         </div>
 
-        <!-- 4B. FLOATING LUT / CONFIG TONE BAR (Muncul saat tombol LUT diklik) -->
+        <!-- 4B. LUT / CONFIG TONE BAR -->
         <div id="lut-drawer" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-25 flex items-center gap-1.5 ios-glass-dark rounded-full p-1.5 shadow-2xl max-w-[92vw] overflow-x-auto no-scrollbar">
-            <button onclick="selectLut('STANDARD', 'Standard')" id="lut-STANDARD" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold bg-[#FFD60A] text-black whitespace-nowrap transition">Standard</button>
-            <button onclick="selectLut('APPLE_LOG', 'Apple Log')" id="lut-APPLE_LOG" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition">Apple Log</button>
-            <button onclick="selectLut('AI_VIVID', 'AI Vivid')" id="lut-AI_VIVID" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition">AI Vivid</button>
-            <button onclick="selectLut('TEAL_ORANGE', 'Teal & Orange')" id="lut-TEAL_ORANGE" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition">Teal & Orange</button>
-            <button onclick="selectLut('FUJI_TONE', 'Config Film')" id="lut-FUJI_TONE" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition">Config Film</button>
-            <button onclick="selectLut('NOIR', 'Noir Mono')" id="lut-NOIR" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition">Noir Mono</button>
-            <button onclick="document.getElementById('cube-file-input').click()" id="lut-CUSTOM_CUBE" class="lut-chip px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-[#FFD60A] hover:bg-white/25 whitespace-nowrap transition">+ .cube</button>
-            <input type="file" id="cube-file-input" accept=".cube" class="hidden" onchange="handleCubeFileImport(event)">
+            <button onclick="selectLut('STANDARD','Standard')" id="lut-STANDARD" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-black whitespace-nowrap transition">Standard</button>
+            <button onclick="selectLut('APPLE_LOG','Apple Log')" id="lut-APPLE_LOG" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 whitespace-nowrap transition">Apple Log</button>
+            <button onclick="selectLut('AI_VIVID','AI Vivid')" id="lut-AI_VIVID" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 whitespace-nowrap transition">AI Vivid</button>
+            <button onclick="selectLut('TEAL_ORANGE','Teal & Orange')" id="lut-TEAL_ORANGE" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 whitespace-nowrap transition">Teal & Orange</button>
+            <button onclick="selectLut('FUJI_TONE','Config Film')" id="lut-FUJI_TONE" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 whitespace-nowrap transition">Config Film</button>
+            <button onclick="selectLut('NOIR','Noir Mono')" id="lut-NOIR" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 whitespace-nowrap transition">Noir Mono</button>
+            <div id="custom-lut-list" class="flex items-center gap-1.5"></div>
+            <button onclick="openLutFilePicker()" id="lut-add-custom" type="button" class="lut-chip px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white whitespace-nowrap transition">+ Tambah LUT</button>
+            <input type="file" id="cube-file-input" accept=".cube,text/plain" multiple class="hidden" onchange="handleCubeFileImport(event)">
         </div>
-
         <!-- 5. SEMICIRCULAR ARC ZOOM DIAL + LENS PILLS (Persis seperti di video) -->
         <div id="zoom-control-wrapper" class="absolute bottom-24 left-1/2 -translate-x-1/2 z-25 flex flex-col items-center pointer-events-auto select-none">
             
@@ -886,22 +903,12 @@
         <!-- 8. RIGHT VERTICAL CONTROL DOCK (Mode Selector, Shutter, Quick Settings Grid Button) -->
         <div id="camera-control-dock" class="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex items-center gap-3.5">
 
-            <!-- iPhone Vertical Mode Selector (CINEMATIC / VIDEO / PHOTO / PORTRAIT) -->
             <div id="camera-mode-selector" class="flex flex-col items-end gap-2.5 pr-1">
-                <button onclick="selectCameraMode('CINEMATIC')" id="mode-CINEMATIC" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
-                    CINEMATIC
-                </button>
-                <button onclick="selectCameraMode('VIDEO')" id="mode-VIDEO" aria-pressed="true" class="mode-btn text-[11px] font-bold tracking-wider text-[#FFD60A] transition">
-                    VIDEO
-                </button>
-                <button onclick="selectCameraMode('PHOTO')" id="mode-PHOTO" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
-                    PHOTO
-                </button>
-                <button onclick="selectCameraMode('PORTRAIT')" id="mode-PORTRAIT" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
-                    PORTRAIT
-                </button>
+                <button onclick="selectCameraMode('CINEMATIC')" id="mode-CINEMATIC" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider transition">CINEMATIC</button>
+                <button onclick="selectCameraMode('PHOTO')" id="mode-PHOTO" aria-pressed="true" class="mode-btn text-[11px] font-bold tracking-wider transition">PHOTO</button>
+                <button onclick="selectCameraMode('VIDEO')" id="mode-VIDEO" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider transition">VIDEO</button>
+                <button onclick="selectCameraMode('PORTRAIT')" id="mode-PORTRAIT" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider transition">PORTRAIT</button>
             </div>
-
             <!-- Main Shutter & Audio Ring Column -->
             <div id="capture-controls" class="flex flex-col items-center gap-4">
                 
@@ -910,33 +917,20 @@
                     <span id="gallery-thumb" class="w-full h-full flex items-center justify-center text-xl text-white/80">▧</span>
                 </button>
 
-                <!-- Slim Stereo Audio Level Dot Bar -->
-                <div id="mic-meter" class="ios-glass rounded-full px-2 py-2 flex flex-col items-center gap-1 shadow-lg" title="Audio Input Level">
-                    <div class="flex gap-1 h-12 items-end">
-                        <div class="w-1 h-full bg-white/15 rounded-full overflow-hidden flex flex-col justify-end">
-                            <div id="vu-bar-l" class="w-full bg-[#30D158] rounded-full transition-all duration-75" style="height: 40%;"></div>
-                        </div>
-                        <div class="w-1 h-full bg-white/15 rounded-full overflow-hidden flex flex-col justify-end">
-                            <div id="vu-bar-r" class="w-full bg-[#30D158] rounded-full transition-all duration-75" style="height: 38%;"></div>
-                        </div>
-                    </div>
-                    <span class="text-[8px] font-bold text-white/50">MIC</span>
+                <div id="side-camera-actions">
+                    <button onclick="toggleQuickSettings()" id="btn-quick-grid" class="ios-glass flex items-center justify-center shadow-lg active:scale-95 transition" title="Pengaturan Cepat" aria-label="Pengaturan Cepat">
+                        <span class="grid grid-cols-2 gap-1"><span class="w-1.5 h-1.5 rounded-full bg-white"></span><span class="w-1.5 h-1.5 rounded-full bg-white"></span><span class="w-1.5 h-1.5 rounded-full bg-white"></span><span class="w-1.5 h-1.5 rounded-full bg-white"></span></span>
+                    </button>
+                    <button onclick="swapCameraFacing()" id="btn-camera-swap" class="ios-glass flex items-center justify-center shadow-lg active:scale-95 transition" title="Ganti kamera depan/belakang" aria-label="Ganti kamera depan dan belakang">
+                        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-3l-1.7-2H8.7L7 7H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><circle cx="12" cy="13" r="3.2"/><path d="M18.5 3.5 21 6l-2.5 2.5M5.5 20.5 3 18l2.5-2.5"/></svg>
+                    </button>
                 </div>
-
                 <!-- Iconic iPhone Camera Shutter Button -->
                 <button onclick="triggerShutter()" id="btn-record" class="w-[70px] h-[70px] rounded-full border-[3.5px] border-white flex items-center justify-center p-1.5 shadow-2xl active:scale-90 transition-transform duration-150">
                     <div id="record-inner" class="w-full h-full rounded-full bg-[#FF3B30] transition-all duration-200"></div>
                 </button>
 
-                <!-- Quick Settings 4-Dot Grid Button (Persis seperti tombol di samping shutter pada video) -->
-                <button onclick="toggleQuickSettings()" id="btn-quick-grid" class="w-11 h-11 rounded-full ios-glass hover:bg-white/20 flex items-center justify-center shadow-lg active:scale-95 transition" title="Pengaturan Cepat">
-                    <div class="grid grid-cols-2 gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
-                        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
-                        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
-                        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
-                    </div>
-                </button>
+
             </div>
         </div>
 
@@ -984,9 +978,10 @@
         // STATE MANAJEMEN AICAMERA (IPHONE PRO + AI FEATURES)
         // ====================================================================
         const state = {
-            cameraMode: 'VIDEO', // 'CINEMATIC', 'VIDEO', 'PHOTO', 'PORTRAIT'
-            resolution: '4K',
-            fps: 24,
+            cameraMode: 'PHOTO', // 'PHOTO', 'VIDEO', 'CINEMATIC', 'PORTRAIT'
+            resolution: '1080p',
+            cameraFacing: 'environment',
+            fps: 30,
             stabMode: 'EIS', // 'OFF', 'EIS', 'GYRO', 'SUPER'
             lutProfile: 'STANDARD', // 'STANDARD', 'APPLE_LOG', 'AI_VIVID', 'TEAL_ORANGE', 'FUJI_TONE', 'NOIR'
             portraitLighting: 'NATURAL', // 'NATURAL', 'STUDIO', 'CONTOUR', 'STAGE'
@@ -1167,7 +1162,7 @@
             }
             state.cameraMode = mode;
 
-            ['CINEMATIC', 'VIDEO', 'PHOTO', 'PORTRAIT'].forEach(m => {
+            ['CINEMATIC', 'PHOTO', 'VIDEO', 'PORTRAIT'].forEach(m => {
                 const el = document.getElementById(`mode-${m}`);
                 if (m === mode) {
                     el.className = 'mode-btn text-[11px] font-bold tracking-wider transition';
