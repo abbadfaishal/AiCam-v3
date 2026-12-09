@@ -1068,77 +1068,50 @@
         // ====================================================================
         // AI RENDERING PIPELINE (STABILIZATION + LUT + PORTRAIT/CINEMATIC BOKEH)
         // ====================================================================
-        let customCubeLutData = null;
-
-        function handleCubeFileImport(event) {
-            const file = event.target.files && event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const text = String(e.target.result || '');
-                const entries = [];
-                text.split(/\r?\n/).forEach(rawLine => {
-                    const line = rawLine.trim();
-                    if (!line || line.startsWith('#') || line.startsWith('TITLE') ||
-                        line.startsWith('LUT_3D_SIZE') || line.startsWith('DOMAIN_')) return;
-                    const parts = line.split(/\s+/);
-                    if (parts.length >= 3) {
-                        const r = parseFloat(parts[0]);
-                        const g = parseFloat(parts[1]);
-                        const b = parseFloat(parts[2]);
-                        if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) {
-                            entries.push([
-                                Math.min(1, Math.max(0, r)),
-                                Math.min(1, Math.max(0, g)),
-                                Math.min(1, Math.max(0, b))
-                            ]);
-                        }
-                    }
-                });
-                if (entries.length >= 8) {
-                    customCubeLutData = entries;
-                    state.lutProfile = 'CUSTOM_CUBE';
-                    document.getElementById('active-lut-name').textContent = file.name.replace(/\.cube$/i, '');
-                    document.querySelectorAll('.lut-chip').forEach(btn => {
-                        btn.className = 'lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition';
-                    });
-                    const customBtn = document.getElementById('lut-CUSTOM_CUBE');
-                    customBtn.textContent = file.name.replace(/\.cube$/i, '');
-                    customBtn.className = 'lut-chip px-3 py-1 rounded-full text-[11px] font-bold bg-[#FFD60A] text-black whitespace-nowrap transition';
-                    showToast(`Custom LUT dimuat: ${file.name}`);
-                } else {
-                    showToast('Format file .cube tidak valid atau kosong');
-                }
-            };
-            reader.readAsText(file);
-            event.target.value = '';
+        let customCubeLutData=null,customCubeLutSize=0,customLutRenderer=null;
+        const customLutItems=new Map();
+        function openLutFilePicker(){const input=document.getElementById('cube-file-input');input.value='';input.click();}
+        function parseCubeFile(source){
+            const entries=[];let size=0;
+            String(source||'').split(/\r?\n/).forEach(raw=>{const line=raw.trim();if(!line||line.startsWith('#'))return;const match=line.match(/^LUT_3D_SIZE\s+(\d+)/i);if(match){size=Number(match[1]);return;}if(/^(TITLE|DOMAIN_MIN|DOMAIN_MAX|LUT_1D_SIZE)\b/i.test(line))return;const rgb=line.split(/\s+/).slice(0,3).map(Number);if(rgb.length===3&&rgb.every(Number.isFinite))entries.push(rgb.map(v=>Math.max(0,Math.min(1,v))));});
+            size=size||Math.round(Math.cbrt(entries.length));if(size<2||entries.length<size*size*size)return null;return {size,entries:entries.slice(0,size*size*size)};
         }
-
-        function getLutFilterString() {
-            switch (state.lutProfile) {
-                case 'APPLE_LOG':
-                    return 'contrast(0.84) saturate(0.75) brightness(1.05)';
-                case 'AI_VIVID':
-                    return 'contrast(1.14) saturate(1.32)';
-                case 'TEAL_ORANGE':
-                    return 'contrast(1.16) saturate(1.18) sepia(0.18) hue-rotate(-8deg)';
-                case 'FUJI_TONE':
-                    return 'contrast(1.08) saturate(1.12) sepia(0.12)';
-                case 'NOIR':
-                    return 'grayscale(1) contrast(1.35)';
-                case 'CUSTOM_CUBE':
-                    if (customCubeLutData && customCubeLutData.length > 0) {
-                        const mid = customCubeLutData[Math.floor(customCubeLutData.length / 2)];
-                        const avgShift = ((mid[0] - mid[2]) * 35).toFixed(1);
-                        const satBoost = (0.9 + ((mid[0] + mid[1] + mid[2]) / 3) * 0.45).toFixed(2);
-                        return `contrast(1.12) saturate(${satBoost}) hue-rotate(${avgShift}deg)`;
-                    }
-                    return 'contrast(1.1) saturate(1.15)';
-                default:
-                    return 'contrast(1.03) saturate(1.05)';
-            }
+        function addCustomLutChip(id,name){const list=document.getElementById('custom-lut-list'),button=document.createElement('button');button.type='button';button.dataset.lutId=id;button.className='lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 whitespace-nowrap transition';button.textContent=name;button.addEventListener('click',()=>selectCustomCubeLut(id));list.appendChild(button);}
+        async function handleCubeFileImport(event){
+            const input=event.target,files=Array.from(input.files||[]);input.value='';let count=0;
+            for(const file of files){try{const parsed=parseCubeFile(await file.text());if(!parsed){showToast('Format LUT tidak valid: '+file.name);continue;}const id='cube-'+Date.now()+'-'+count+'-'+Math.random().toString(36).slice(2,7);const name=file.name.replace(/\.cube$/i,'').slice(0,20)||'Custom LUT';customLutItems.set(id,{...parsed,name});addCustomLutChip(id,name);count++;selectCustomCubeLut(id);}catch(error){console.warn(error);showToast('Tidak dapat membaca '+file.name);}}
+            if(count)showToast(count+' LUT ditambahkan. Tombol + LUT tetap tersedia.');
         }
-
+        function selectCustomCubeLut(id){
+            const item=customLutItems.get(id);if(!item)return;state.lutProfile='CUSTOM_CUBE';customCubeLutData=item.entries;customCubeLutSize=item.size;document.getElementById('active-lut-name').textContent=item.name;
+            document.querySelectorAll('#lut-drawer .lut-chip').forEach(button=>{if(button.dataset.lutId)button.className=button.dataset.lutId===id?'lut-chip px-3 py-1 rounded-full text-[11px] font-bold bg-white text-black whitespace-nowrap transition':'lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 whitespace-nowrap transition';else if(button.id!=='lut-add-custom')button.className='lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 whitespace-nowrap transition';});
+            applyCurrentLutPreview();showToast('Custom LUT aktif: '+item.name);
+        }
+        function getLutFilterString(){switch(state.lutProfile){case 'APPLE_LOG':return 'contrast(.78) saturate(.62) brightness(1.08)';case 'AI_VIVID':return 'contrast(1.28) saturate(1.58) brightness(1.04)';case 'TEAL_ORANGE':return 'contrast(1.22) saturate(1.35) sepia(.32) hue-rotate(-12deg)';case 'FUJI_TONE':return 'contrast(1.14) saturate(1.28) sepia(.22) hue-rotate(-7deg)';case 'NOIR':return 'grayscale(1) contrast(1.5) brightness(1.03)';default:return 'none';}}
+        function createCubeLutRenderer(){
+            const canvas=document.getElementById('lut-preview-canvas'),gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true});if(!gl)return null;
+            const vs='attribute vec2 p;varying vec2 uv;void main(){gl_Position=vec4(p,0.,1.);uv=(p+1.)*.5;}';
+            const fs='precision highp float;varying vec2 uv;uniform sampler2D vt;uniform sampler2D lt;uniform float n;uniform float tiles;uniform float aw;uniform float ah;uniform vec2 vsz;uniform vec2 osz;'+
+                'vec2 coord(vec3 q){return vec2((mod(q.b,tiles)*n+q.r+.5)/aw,(floor(q.b/tiles)*n+q.g+.5)/ah;}'+
+                'vec3 samp(vec3 q){return texture2D(lt,coord(q)).rgb;}'+
+                'vec3 grade(vec3 c){vec3 p=clamp(c,0.,1.)*(n-1.),lo=floor(p),hi=min(lo+1.,vec3(n-1.)),f=fract(p);'+
+                'vec3 a=samp(vec3(lo.r,lo.g,lo.b)),b=samp(vec3(hi.r,lo.g,lo.b)),c0=samp(vec3(lo.r,hi.g,lo.b)),d=samp(vec3(hi.r,hi.g,lo.b));'+
+                'vec3 e=samp(vec3(lo.r,lo.g,hi.b)),f0=samp(vec3(hi.r,lo.g,hi.b)),g=samp(vec3(lo.r,hi.g,hi.b)),h0=samp(vec3(hi.r,hi.g,hi.b));'+
+                'return mix(mix(mix(a,b,f.r),mix(c0,d,f.r),f.g),mix(mix(e,f0,f.r),mix(g,h0,f.r),f.g),f.b);}'+
+                'void main(){vec2 q=uv;float va=vsz.x/max(1.,vsz.y),oa=osz.x/max(1.,osz.y);if(va>oa)q.x=(q.x-.5)*(oa/va)+.5;else q.y=(q.y-.5)*(va/oa)+.5;gl_FragColor=vec4(grade(texture2D(vt,q).rgb),1.);}';
+            function compile(type,source){const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){const message=gl.getShaderInfoLog(shader)||'Shader error';gl.deleteShader(shader);throw new Error(message);}return shader;}
+            let program;try{program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vs));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'Link error');}catch(error){console.warn('WebGL LUT tidak tersedia:',error);return null;}
+            gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const p=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
+            const vt=gl.createTexture(),lt=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,vt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.uniform1i(gl.getUniformLocation(program,'vt'),0);
+            gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,lt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.uniform1i(gl.getUniformLocation(program,'lt'),1);
+            const u={n:gl.getUniformLocation(program,'n'),tiles:gl.getUniformLocation(program,'tiles'),aw:gl.getUniformLocation(program,'aw'),ah:gl.getUniformLocation(program,'ah'),v:gl.getUniformLocation(program,'vsz'),o:gl.getUniformLocation(program,'osz')};let running=false,frame=0,last=0,sourceW=0,sourceH=0;
+            function setLut(entries,size){const tiles=Math.ceil(Math.sqrt(size)),rows=Math.ceil(size/tiles),w=size*tiles,h=size*rows;if(w>gl.getParameter(gl.MAX_TEXTURE_SIZE)||h>gl.getParameter(gl.MAX_TEXTURE_SIZE))return false;const pixels=new Uint8Array(w*h*4);for(let blue=0;blue<size;blue++)for(let green=0;green<size;green++)for(let red=0;red<size;red++){const rgb=entries[blue*size*size+green*size+red],x=(blue%tiles)*size+red,y=Math.floor(blue/tiles)*size+green,o=(y*w+x)*4;pixels[o]=Math.round(rgb[0]*255);pixels[o+1]=Math.round(rgb[1]*255);pixels[o+2]=Math.round(rgb[2]*255);pixels[o+3]=255;}gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,lt);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);gl.uniform1f(u.n,size);gl.uniform1f(u.tiles,tiles);gl.uniform1f(u.aw,w);gl.uniform1f(u.ah,h);return true;}
+            function drawNow(){if(videoEl.readyState<2||!videoEl.videoWidth)return false;if(videoEl.videoWidth!==sourceW||videoEl.videoHeight!==sourceH){sourceW=videoEl.videoWidth;sourceH=videoEl.videoHeight;const scale=Math.min(1,1920/Math.max(sourceW,sourceH));canvas.width=Math.max(1,Math.round(sourceW*scale));canvas.height=Math.max(1,Math.round(sourceH*scale));gl.viewport(0,0,canvas.width,canvas.height);}gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,vt);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,videoEl);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.uniform2f(u.v,sourceW,sourceH);gl.uniform2f(u.o,canvas.width,canvas.height);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true;}
+            function loop(t){if(!running)return;if(t-last>=1000/24){last=t;try{drawNow();}catch(error){console.warn(error);stop();}}frame=requestAnimationFrame(loop);}
+            function start(){if(running)return;running=true;last=0;frame=requestAnimationFrame(loop);}function stop(){running=false;if(frame)cancelAnimationFrame(frame);frame=0;}
+            return {setLut,start,stop,drawNow,get running(){return running;}};
+        }
+        function applyCurrentLutPreview(){const canvas=document.getElementById('lut-preview-canvas');if(!videoEl)return;if(state.lutProfile==='CUSTOM_CUBE'&&customCubeLutData&&customCubeLutSize>=2){if(!customLutRenderer)customLutRenderer=createCubeLutRenderer();if(customLutRenderer&&customLutRenderer.setLut(customCubeLutData,customCubeLutSize)){videoEl.style.filter='none';videoEl.style.webkitFilter='none';canvas.style.transform=videoEl.style.transform;canvas.style.display='block';customLutRenderer.start();return;}videoEl.style.filter='contrast(1.2) saturate(1.35) sepia(.12)';videoEl.style.webkitFilter=videoEl.style.filter;canvas.style.display='none';showToast('WebGL tidak tersedia; memakai tone pendekatan.');return;}if(customLutRenderer)customLutRenderer.stop();canvas.style.display='none';const filter=getLutFilterString();videoEl.style.filter=filter;videoEl.style.webkitFilter=filter;}
         function renderViewfinder() { /* Direct video preview: no per-frame canvas rendering. */ }
 
         function drawWebcamCover(w, h) {
@@ -1503,16 +1476,13 @@
             }
         }
 
-        function selectLut(code, label) {
-            state.lutProfile = code;
-            document.getElementById('active-lut-name').textContent = label;
-            document.querySelectorAll('.lut-chip').forEach(btn => {
-                btn.className = 'lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition';
-            });
-            document.getElementById(`lut-${code}`).className = 'lut-chip px-3 py-1 rounded-full text-[11px] font-semibold bg-[#FFD60A] text-black whitespace-nowrap transition';
-            showToast(`Config Tone LUT: ${label}`);
+        function selectLut(code,label){
+            state.lutProfile=code;customCubeLutData=null;customCubeLutSize=0;document.getElementById('active-lut-name').textContent=label;
+            if(customLutRenderer)customLutRenderer.stop();document.querySelectorAll('#lut-drawer .lut-chip').forEach(b=>b.className='lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 whitespace-nowrap transition');
+            const active=document.getElementById('lut-'+code);if(active)active.className='lut-chip px-3 py-1 rounded-full text-[11px] font-bold bg-white text-black whitespace-nowrap transition';
+            const add=document.getElementById('lut-add-custom');if(add)add.className='lut-chip px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white whitespace-nowrap transition';
+            applyCurrentLutPreview();showToast('Tone LUT diterapkan: '+label);
         }
-
         function selectPortraitLight(type) {
             state.portraitLighting = type;
             document.querySelectorAll('.pl-chip').forEach(btn => {
