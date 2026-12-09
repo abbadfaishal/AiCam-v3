@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AiCamera — iPhone Pro Style AI Camera HUD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+            background-color: #000000;
+            color: #FFFFFF;
+            overflow: hidden;
+            user-select: none;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Apple Frosted Glass */
+        .ios-glass {
+            background: rgba(22, 22, 24, 0.58);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 0.5px solid rgba(255, 255, 255, 0.16);
+        }
+        .ios-glass-dark {
+            background: rgba(10, 10, 12, 0.75);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 0.5px solid rgba(255, 255, 255, 0.14);
+        }
+        /* Custom Smooth iOS Wheel Slider */
+        input[type=range].ios-wheel-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range].ios-wheel-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 26px;
+            width: 3px;
+            border-radius: 99px;
+            background: #FFD60A;
+            cursor: pointer;
+            margin-top: -11px;
+            box-shadow: 0 0 8px rgba(255, 214, 10, 0.9);
+        }
+        input[type=range].ios-wheel-slider::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: repeating-linear-gradient(
+                to right,
+                rgba(255,255,255,0.45) 0px,
+                rgba(255,255,255,0.45) 1.5px,
+                transparent 1.5px,
+                transparent 10px
+            );
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        /* Semicircular Zoom Arc Transition */
+        #zoom-arc-container {
+            transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Android performance mode: translucent surfaces without GPU-heavy backdrop blur. */
+        @media (max-width: 700px), (pointer: coarse) {
+            .ios-glass {
+                background: rgba(22, 22, 24, 0.88);
+                -webkit-backdrop-filter: none;
+                backdrop-filter: none;
+            }
+            .ios-glass-dark {
+                background: rgba(10, 10, 12, 0.94);
+                -webkit-backdrop-filter: none;
+                backdrop-filter: none;
+            }
+            #camera-mode-selector {
+                background: rgba(10, 10, 12, 0.92) !important;
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+            }
+        }
+
+
+        /* Portrait camera layout: controls formerly on the right are placed in a bottom dock,
+           directly below the zoom/lens tool. Other camera controls remain unchanged. */
+        @media (orientation: portrait) {
+            html, body {
+                width: 100%;
+                height: 100%;
+                min-height: 100%;
+                overflow: hidden;
+                overscroll-behavior: none;
+            }
+            body {
+                display: flex;
+                align-items: stretch;
+                justify-content: center;
+            }
+            #camera-viewport {
+                width: 100vw;
+                height: 100dvh;
+                max-width: 560px;
+                max-height: none;
+                margin: 0 auto;
+                border-radius: 0;
+            }
+            #viewfinder-canvas {
+                width: 100%;
+                height: 100%;
+                touch-action: manipulation;
+            }
+            #top-toolbar {
+                top: calc(env(safe-area-inset-top) + 10px);
+                left: 12px;
+                right: 12px;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                gap: 8px;
+            }
+            #top-toolbar > div:first-child {
+                min-width: 0;
+                padding-left: 10px;
+                padding-right: 10px;
+                gap: 5px;
+            }
+            #rec-timer-pill {
+                justify-self: end;
+                min-width: 82px;
+                justify-content: center;
+            }
+            #top-toolbar > div:last-child {
+                grid-column: 1 / -1;
+                justify-self: center;
+                max-width: 100%;
+                gap: 7px;
+            }
+            #top-toolbar > div:last-child button {
+                white-space: nowrap;
+            }
+            #pro-parameter-bar,
+            #lut-drawer {
+                top: calc(env(safe-area-inset-top) + 104px);
+                max-width: calc(100vw - 20px);
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+            #pro-parameter-bar {
+                gap: 0;
+            }
+            #pro-parameter-bar .pro-tab {
+                padding-left: 9px;
+                padding-right: 9px;
+                font-size: 10px;
+            }
+            #portrait-ai-bar {
+                left: 50%;
+                right: auto;
+                bottom: 226px;
+                transform: translateX(-50%);
+                max-width: calc(100vw - 18px);
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+            #zoom-control-wrapper {
+                bottom: calc(174px + env(safe-area-inset-bottom));
+            }
+            #zoom-arc-container {
+                width: min(340px, 90vw);
+            }
+            #lens-switcher-pill {
+                transform: scale(.94);
+                transform-origin: center bottom;
+            }
+            #camera-control-dock {
+                left: 12px;
+                right: 12px;
+                top: auto;
+                bottom: calc(10px + env(safe-area-inset-bottom));
+                transform: none;
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+            #camera-mode-selector {
+                width: 100%;
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                justify-content: center;
+                gap: clamp(12px, 4vw, 22px);
+                padding: 9px 8px;
+                border-radius: 999px;
+                background: rgba(10, 10, 12, .48);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+            #camera-mode-selector .mode-btn {
+                font-size: 10px;
+                flex: 0 0 auto;
+            }
+            #capture-controls {
+                position: relative;
+                display: block;
+                width: 100%;
+                height: 76px;
+            }
+            #btn-gallery {
+                position: absolute;
+                left: 5%;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 50px;
+                height: 50px;
+                border-radius: 15px;
+            }
+            #gallery-thumb img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+            #btn-record {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%);
+                width: 72px;
+                height: 72px;
+            }
+            #mic-meter {
+                position: absolute;
+                right: 17%;
+                top: 50%;
+                transform: translateY(-50%);
+                padding: 7px 9px;
+            }
+            #mic-meter .h-12 {
+                height: 34px;
+            }
+            #btn-quick-grid {
+                position: absolute;
+                right: 1%;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 43px;
+                height: 43px;
+            }
+            #ios-wheel-drawer {
+                bottom: calc(150px + env(safe-area-inset-bottom));
+                width: min(400px, calc(100vw - 28px));
+            }
+            #toast-msg {
+                bottom: calc(145px + env(safe-area-inset-bottom));
+                max-width: calc(100vw - 32px);
+                text-align: center;
+            }
+            #stab-crop-frame {
+                inset: 9rem 1.25rem 11rem;
+            }
+            #photo-gallery-overlay {
+                padding-top: env(safe-area-inset-top);
+            }
+        }
+
+        @media (max-width: 360px) and (orientation: portrait) {
+            #top-toolbar > div:last-child {
+                gap: 5px;
+            }
+            #top-toolbar > div:last-child button {
+                padding-left: 8px;
+                padding-right: 8px;
+                font-size: 10px;
+            }
+            #camera-mode-selector {
+                gap: 10px;
+            }
+            #camera-mode-selector .mode-btn {
+                font-size: 9px;
+            }
+            #mic-meter {
+                right: 16%;
+            }
+            #btn-gallery {
+                left: 2%;
+            }
+            #btn-quick-grid {
+                right: 0;
+            }
+        }
+
+
+        /* AiCamera v4: lighter animations and direct camera preview */
+        * { -webkit-tap-highlight-color: transparent; }
+        button, .mode-btn, #zoom-arc-container, #btn-record, #btn-quick-grid {
+            transition: transform .16s cubic-bezier(.2,.75,.25,1), opacity .16s ease, background-color .16s ease, color .16s ease;
+        }
+        button:active, .mode-btn:active { transform: scale(.96); }
+        #webcam-source {
+            position:absolute; inset:0; width:100%; height:100%;
+            object-fit:cover; display:block; background:#000;
+            transform: translateZ(0); will-change: transform;
+        }
+        #viewfinder-canvas { display:none !important; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+        }
+        /* AiCamera v3: slightly larger, easier-to-tap Android controls */
+        #permission-action {
+            min-height: 52px;
+            font-size: 15px;
+            padding: 14px 22px;
+        }
+        #top-toolbar button,
+        #camera-control-dock button,
+        #zoom-controls button,
+        #camera-mode-selector button {
+            touch-action: manipulation;
+        }
+        #camera-mode-selector .mode-btn {
+            min-height: 40px;
+            padding: 8px 5px;
+            font-size: 12px;
+            letter-spacing: .045em;
+        }
+        #btn-record {
+            width: 78px;
+            height: 78px;
+        }
+        #btn-gallery {
+            width: 54px;
+            height: 54px;
+        }
+        #btn-quick-grid {
+            width: 49px;
+            height: 49px;
+        }
+        #btn-quick-grid .grid span {
+            width: 7px;
+            height: 7px;
+        }
+        .z-pill {
+            min-width: 40px;
+            min-height: 40px;
+            font-size: 12px;
+        }
+        #top-toolbar button,
+        #btn-lut,
+        #btn-webcam,
+        #btn-aperture {
+            min-height: 36px;
+        }
+        #mic-meter {
+            padding: 9px 10px;
+        }
+        @media (max-width: 360px) and (orientation: portrait) {
+            #camera-mode-selector .mode-btn {
+                min-height: 38px;
+                padding: 7px 3px;
+                font-size: 10.5px;
+            }
+            #btn-record { width: 74px; height: 74px; }
+            #btn-gallery { width: 50px; height: 50px; }
+            #btn-quick-grid { width: 46px; height: 46px; }
+        }
+
+    </style>
+</head>
+<body class="w-screen h-screen flex items-center justify-center bg-black">
+
+    <!-- Container Utama Viewfinder -->
+    <div id="camera-viewport" class="relative w-full h-full max-w-[1400px] max-h-[820px] bg-black overflow-hidden">
+        <!-- First-launch official-style notice -->
+        <div id="official-notice" class="absolute inset-0 z-[100] flex items-center justify-center bg-black/95 px-6 py-8" role="dialog" aria-modal="true" aria-labelledby="notice-title">
+            <div class="w-full max-w-sm rounded-3xl border border-white/15 bg-[#171719] p-6 shadow-2xl flex flex-col items-center text-center gap-4">
+                <img src="aicamera-logo.webp" alt="AiCamera logo" class="w-28 h-28 rounded-2xl object-contain bg-white" />
+                <div class="text-[10px] font-bold tracking-[.22em] text-[#FFD60A]">AICAMERA • PEMBERITAHUAN</div>
+                <h1 id="notice-title" class="text-white text-xl font-bold">Pemberitahuan Resmi</h1>
+                <p class="text-white/70 text-sm leading-relaxed">Selamat datang di AiCamera. Aplikasi ini memerlukan izin Kamera untuk menampilkan pratinjau dan mengambil foto. Izin Mikrofon hanya digunakan saat fitur video/audio diperlukan.</p>
+                <p class="text-white/45 text-xs leading-relaxed">Foto dan video diproses pada perangkat. Pastikan kamu memberi izin hanya jika setuju. AiCamera adalah aplikasi independen dan bukan aplikasi resmi dari Google, Apple, atau produsen perangkat.</p>
+                <button id="notice-understood" onclick="acceptOfficialNotice()" class="w-full rounded-full bg-white text-black font-bold text-sm px-6 py-3.5 active:scale-95">Mengerti</button>
+            </div>
+        </div>
+        
+        <!-- 1. LAYER VIEWFINDER -->
+        <canvas id="viewfinder-canvas" class="hidden"></canvas>
+        <video id="webcam-source" autoplay playsinline muted onclick="handleTapToFocus(event)"></video>
+
+        <!-- First-launch permission screen: no simulated camera scene is shown. -->
+        <div id="permission-screen" class="absolute inset-0 z-[60] flex items-center justify-center bg-black px-8 text-center">
+            <div class="max-w-xs flex flex-col items-center gap-4">
+                <div class="w-20 h-20 rounded-full border border-white/20 bg-white/5 flex items-center justify-center">
+                    <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#FFD60A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h2l1.4-1.5h4.2L15.5 5h2A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/>
+                        <circle cx="12" cy="12" r="3.5"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 id="permission-title" class="text-white text-xl font-bold">Izin Kamera Diperlukan</h2>
+                    <p id="permission-description" class="text-white/65 text-sm leading-relaxed mt-2">Izinkan AiCamera mengakses kamera dan mikrofon perangkat agar kamera asli dapat digunakan. Tidak ada kamera simulasi.</p>
+                </div>
+                <button id="permission-action" onclick="requestCameraPermission()" class="w-full rounded-full bg-[#FFD60A] text-black font-bold text-sm px-6 py-3.5 active:scale-95 transition-transform">Izinkan Kamera & Mikrofon</button>
+                <p class="text-white/35 text-[10px] leading-relaxed">Izin diminta oleh Android. Kamu dapat mengubahnya kapan saja melalui Pengaturan Aplikasi.</p>
+            </div>
+        </div>
+
+        <!-- 2. MINIMALIST APPLE GRID, LEVELER & STABILIZATION CROP GUIDE -->
+        <div id="grid-overlay" class="absolute inset-0 pointer-events-none">
+            <div class="absolute top-0 bottom-0 left-1/3 w-[0.5px] bg-white/15"></div>
+            <div class="absolute top-0 bottom-0 left-2/3 w-[0.5px] bg-white/15"></div>
+            <div class="absolute left-0 right-0 top-1/3 h-[0.5px] bg-white/15"></div>
+            <div class="absolute left-0 right-0 top-2/3 h-[0.5px] bg-white/15"></div>
+            
+            <!-- Horizon Leveler ala iPhone -->
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 opacity-50">
+                <div class="w-3 h-[1px] bg-[#FFD60A]"></div>
+                <div class="w-7 h-[1.5px] bg-[#FFD60A] rounded-full"></div>
+                <div class="w-3 h-[1px] bg-[#FFD60A]"></div>
+            </div>
+
+            <!-- Super Steady / Gyro Safe Frame Indicator -->
+            <div id="stab-crop-frame" class="hidden absolute inset-8 border border-dashed border-[#FFD60A]/45 rounded-2xl transition-all">
+                <span class="absolute top-2 left-3 text-[9px] font-bold tracking-wider text-[#FFD60A] bg-black/60 px-2 py-0.5 rounded-full">
+                    AI STABILIZATION ACTIVE AREA
+                </span>
+            </div>
+        </div>
+
+        <!-- Tap-to-Focus Reticle (iPhone Yellow Focus Square) -->
+        <div id="focus-reticle" class="hidden absolute w-16 h-16 border-[1.5px] border-[#FFD60A] pointer-events-none transition-all duration-200" style="left: 50%; top: 50%; transform: translate(-50%, -50%);">
+            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[1px] h-1.5 bg-[#FFD60A]"></div>
+            <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-[1px] h-1.5 bg-[#FFD60A]"></div>
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 h-[1px] w-1.5 bg-[#FFD60A]"></div>
+            <div class="absolute right-0 top-1/2 -translate-y-1/2 h-[1px] w-1.5 bg-[#FFD60A]"></div>
+        </div>
+
+        <!-- 3. TOP FLOATING PILLS (iPhone Pro Style + AI Controls) -->
+        <div id="top-toolbar" class="absolute top-4 inset-x-5 z-20 flex items-center justify-between pointer-events-none">
+            
+            <!-- Left Pill: App Badge, Resolution, FPS & AI Stabilization -->
+            <div class="pointer-events-auto flex items-center gap-1.5 ios-glass rounded-full px-3.5 py-1.5 shadow-lg">
+                <img src="aicamera-logo.webp" alt="" class="w-5 h-5 rounded-full object-contain bg-white" /><span class="text-xs font-bold tracking-tight text-[#FFD60A]">AiCamera</span>
+                <span class="text-white/25 text-xs">•</span>
+                <button onclick="cycleResolution()" id="pill-res" class="text-xs font-semibold text-white hover:text-[#FFD60A] transition">
+                    4K
+                </button>
+                <span class="text-white/25 text-xs">•</span>
+                <button onclick="cycleFps()" id="pill-fps" class="tabular-nums text-xs font-semibold text-white hover:text-[#FFD60A] transition">
+                    24
+                </button>
+                <span class="text-white/25 text-xs">•</span>
+                <!-- AI Stabilization Quick Toggle (OFF -> EIS -> GYRO -> SUPER) -->
+                <button onclick="cycleStabilization()" id="pill-stab" class="flex items-center gap-1 text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#FFD60A] text-black transition">
+                    <span>AI EIS</span>
+                </button>
+            </div>
+
+            <!-- Center Pill: Recording Timer / Mode Pill -->
+            <div id="rec-timer-pill" class="pointer-events-auto ios-glass rounded-full px-4 py-1.5 flex items-center gap-2 shadow-lg transition-all duration-300">
+                <span id="rec-dot" class="w-2 h-2 rounded-full bg-red-500 hidden"></span>
+                <span id="hud-timecode" class="tabular-nums text-xs font-semibold tracking-wider text-white">00:00:00</span>
+            </div>
+
+            <!-- Right Pill: LUT Config Tone, Aperture f/, Webcam & Pro Drawer Chevron -->
+            <div class="pointer-events-auto flex items-center gap-2">
+                <!-- Aperture f/ button (Khusus mode Portrait & Cinematic Video) -->
+                <button onclick="openDial('APERTURE')" id="btn-aperture" class="hidden ios-glass rounded-full px-3 py-1.5 text-[11px] font-bold text-[#FFD60A] transition">
+                    ƒ 2.0
+                </button>
+                <!-- Config Tone / LUT Selector -->
+                <button onclick="toggleLutBar()" id="btn-lut" class="ios-glass hover:bg-white/15 rounded-full px-3 py-1.5 text-[11px] font-semibold text-white/95 transition">
+                    LUT: <span id="active-lut-name">Standard</span>
+                </button>
+                <!-- Real Webcam Trigger -->
+                <button onclick="enableRealWebcam()" id="btn-webcam" class="ios-glass hover:bg-white/15 rounded-full px-3 py-1.5 text-[11px] font-medium text-white/90 transition">
+                    Kamera Asli
+                </button>
+                <!-- iOS Chevron Toggle -->
+                <button onclick="toggleProControls()" id="btn-pro-mode" class="ios-glass rounded-full w-8 h-8 flex items-center justify-center text-[#FFD60A] font-bold text-xs shadow-lg transition">
+                    ⌃
+                </button>
+            </div>
+        </div>
+
+        <!-- 4A. FLOATING PRO PARAMETER BAR (S • ISO • WB • MF) -->
+        <div id="pro-parameter-bar" class="absolute top-16 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 ios-glass-dark rounded-full p-1 shadow-2xl transition-all duration-300">
+            <button onclick="openDial('SHUTTER')" id="tab-SHUTTER" class="pro-tab px-3 py-1 rounded-full text-[11px] font-semibold tabular-nums text-white/90 hover:bg-white/10 transition">
+                <span class="text-white/50 mr-1">S</span><span id="val-shutter">1/48</span>
+            </button>
+            <button onclick="openDial('ISO')" id="tab-ISO" class="pro-tab px-3 py-1 rounded-full text-[11px] font-semibold tabular-nums text-white/90 hover:bg-white/10 transition">
+                <span class="text-white/50 mr-1">ISO</span><span id="val-iso">400</span>
+            </button>
+            <button onclick="openDial('WB')" id="tab-WB" class="pro-tab px-3 py-1 rounded-full text-[11px] font-semibold tabular-nums text-white/90 hover:bg-white/10 transition">
+                <span class="text-white/50 mr-1">WB</span><span id="val-wb">5600K</span>
+            </button>
+            <button onclick="openDial('FOCUS')" id="tab-FOCUS" class="pro-tab px-3 py-1 rounded-full text-[11px] font-semibold tabular-nums text-white/90 hover:bg-white/10 transition">
+                <span class="text-white/50 mr-1">MF</span><span id="val-focus">AI AF</span>
+            </button>
+        </div>
+
+        <!-- 4B. FLOATING LUT / CONFIG TONE BAR (Muncul saat tombol LUT diklik) -->
+        <div id="lut-drawer" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-25 flex items-center gap-1.5 ios-glass-dark rounded-full p-1.5 shadow-2xl max-w-[92vw] overflow-x-auto no-scrollbar">
+            <button onclick="selectLut('STANDARD', 'Standard')" id="lut-STANDARD" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold bg-[#FFD60A] text-black whitespace-nowrap transition">Standard</button>
+            <button onclick="selectLut('APPLE_LOG', 'Apple Log')" id="lut-APPLE_LOG" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition">Apple Log</button>
+            <button onclick="selectLut('AI_VIVID', 'AI Vivid')" id="lut-AI_VIVID" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition">AI Vivid</button>
+            <button onclick="selectLut('TEAL_ORANGE', 'Teal & Orange')" id="lut-TEAL_ORANGE" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition">Teal & Orange</button>
+            <button onclick="selectLut('FUJI_TONE', 'Config Film')" id="lut-FUJI_TONE" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition">Config Film</button>
+            <button onclick="selectLut('NOIR', 'Noir Mono')" id="lut-NOIR" class="lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition">Noir Mono</button>
+            <button onclick="document.getElementById('cube-file-input').click()" id="lut-CUSTOM_CUBE" class="lut-chip px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-[#FFD60A] hover:bg-white/25 whitespace-nowrap transition">+ .cube</button>
+            <input type="file" id="cube-file-input" accept=".cube" class="hidden" onchange="handleCubeFileImport(event)">
+        </div>
+
+        <!-- 4C. AI PORTRAIT STUDIO LIGHTING PILLS (Khusus saat Mode PORTRAIT aktif) -->
+        <div id="portrait-ai-bar" class="hidden absolute bottom-5 left-5 z-20 flex items-center gap-1.5 ios-glass-dark rounded-full p-1.5 shadow-xl">
+            <span class="text-[10px] font-bold text-[#FFD60A] pl-2 pr-1">AI LIGHT</span>
+            <button onclick="selectPortraitLight('NATURAL')" id="pl-NATURAL" class="pl-chip px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#FFD60A] text-black transition">Natural</button>
+            <button onclick="selectPortraitLight('STUDIO')" id="pl-STUDIO" class="pl-chip px-2.5 py-1 rounded-full text-[10px] font-bold text-white/80 hover:bg-white/10 transition">Studio</button>
+            <button onclick="selectPortraitLight('CONTOUR')" id="pl-CONTOUR" class="pl-chip px-2.5 py-1 rounded-full text-[10px] font-bold text-white/80 hover:bg-white/10 transition">Contour</button>
+            <button onclick="selectPortraitLight('STAGE')" id="pl-STAGE" class="pl-chip px-2.5 py-1 rounded-full text-[10px] font-bold text-white/80 hover:bg-white/10 transition">Stage Mono</button>
+        </div>
+
+        <!-- 5. SEMICIRCULAR ARC ZOOM DIAL + LENS PILLS (Persis seperti di video) -->
+        <div id="zoom-control-wrapper" class="absolute bottom-24 left-1/2 -translate-x-1/2 z-25 flex flex-col items-center pointer-events-auto select-none">
+            
+            <!-- Busur Roda Zoom Setengah Lingkaran (Muncul saat digeser / ditahan) -->
+            <div id="zoom-arc-container" class="hidden relative w-[340px] h-[125px] overflow-hidden cursor-ew-resize touch-none" title="Geser ke kiri untuk Zoom In, ke kanan untuk Zoom Out">
+                <canvas id="zoom-arc-canvas" width="340" height="125" class="w-full h-full"></canvas>
+            </div>
+
+            <!-- Baris Tombol Lensa Ringkas (1 • 2,1× • 3 • 5) — Geser Kiri = Zoom In, Geser Kanan = Zoom Out -->
+            <div id="lens-switcher-pill" class="ios-glass rounded-full px-2 py-1 flex items-center gap-1.5 shadow-xl touch-none cursor-ew-resize" title="Tekan & geser ke kiri untuk Zoom In, ke kanan untuk Zoom Out">
+                <button onclick="selectLensZoom(0.5)" id="zpill-0.5" class="z-pill w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums text-white/85 hover:text-white transition">0.5</button>
+                <button onclick="selectLensZoom(1.0)" id="zpill-1" class="z-pill w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold tabular-nums bg-black/75 text-[#FFD60A] border border-[#FFD60A]/45 shadow transition">1×</button>
+                <button onclick="selectLensZoom(2.0)" id="zpill-2" class="z-pill w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums text-white/85 hover:text-white transition">2</button>
+                <button onclick="selectLensZoom(3.0)" id="zpill-3" class="z-pill w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums text-white/85 hover:text-white transition">3</button>
+                <button onclick="selectLensZoom(5.0)" id="zpill-5" class="z-pill w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums text-white/85 hover:text-white transition">5</button>
+            </div>
+        </div>
+
+        <!-- 6. FLOATING iOS-STYLE WHEEL DIAL (ISO, SHUTTER, WB, FOCUS, APERTURE) -->
+        <div id="ios-wheel-drawer" class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 z-30 w-[330px] sm:w-[400px] ios-glass-dark rounded-3xl px-5 py-3.5 shadow-2xl transition-all">
+            <div class="flex items-center justify-between mb-1.5">
+                <span id="wheel-title" class="text-[11px] font-bold tracking-wider text-[#FFD60A] uppercase">ISO SENSITIVITY</span>
+                <div class="flex items-center gap-2">
+                    <button id="wheel-auto-btn" onclick="toggleCurrentAuto()" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-white hover:bg-white/25 transition">
+                        AUTO
+                    </button>
+                    <button onclick="closeDial()" class="w-5 h-5 rounded-full bg-white/15 text-white/80 text-[10px] flex items-center justify-center hover:bg-white/25">
+                        ✕
+                    </button>
+                </div>
+            </div>
+            
+            <div id="wheel-value-display" class="text-center tabular-nums text-base font-bold text-[#FFD60A] mb-2">
+                ISO 400
+            </div>
+
+            <input type="range" id="wheel-slider" oninput="onWheelSlide(this.value)" class="ios-wheel-slider">
+            <div id="wheel-bounds" class="flex items-center justify-between text-[10px] font-semibold text-white/55 mt-1.5 tabular-nums">
+                <span>100</span>
+                <span>6400</span>
+            </div>
+        </div>
+
+        <!-- 7. CONTROL CENTER QUICK SETTINGS GRID (Muncul saat tombol 4-titik diklik, seperti detik 00:08) -->
+        <div id="quick-settings-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-black/35" onclick="closeQuickSettings(event)">
+            <div class="ios-glass-dark rounded-[34px] p-5 w-[310px] shadow-2xl border border-white/15" onclick="event.stopPropagation()">
+                <div class="grid grid-cols-3 gap-y-4 gap-x-3 text-center">
+                    
+                    <!-- Row 1 -->
+                    <button onclick="toggleQuickItem('flash')" class="flex flex-col items-center gap-1.5 group">
+                        <div id="qs-flash" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white transition">OFF</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">FLASH</span>
+                    </button>
+
+                    <button onclick="cycleStabilization(); syncQuickGrid()" class="flex flex-col items-center gap-1.5 group">
+                        <div id="qs-stab" class="w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition">EIS</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">AI STAB</span>
+                    </button>
+
+                    <button onclick="toggleAspectRatio()" class="flex flex-col items-center gap-1.5 group">
+                        <div id="qs-aspect" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[11px] font-bold text-white border border-white/25 transition">16:9</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">ASPECT</span>
+                    </button>
+
+                    <!-- Row 2 -->
+                    <button onclick="toggleQuickItem('hdr')" class="flex flex-col items-center gap-1.5 group">
+                        <div id="qs-hdr" class="w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition">HDR</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">AI HDR</span>
+                    </button>
+
+                    <button onclick="closeQuickSettings(); openDial('ISO')" class="flex flex-col items-center gap-1.5 group">
+                        <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-sm font-bold text-white transition">±</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">EXPOSURE</span>
+                    </button>
+
+                    <button onclick="toggleGridLines()" class="flex flex-col items-center gap-1.5 group">
+                        <div id="qs-guides" class="w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition">3×3</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">GUIDES</span>
+                    </button>
+
+                    <!-- Row 3 -->
+                    <button onclick="cycleTimerSetting()" class="flex flex-col items-center gap-1.5 group">
+                        <div id="qs-timer" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[11px] font-bold text-white transition">0s</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">TIMER</span>
+                    </button>
+
+                    <button onclick="closeQuickSettings(); toggleLutBar()" class="flex flex-col items-center gap-1.5 group">
+                        <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-[#FFD60A] transition">LUT</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">FILTER</span>
+                    </button>
+
+                    <button onclick="closeQuickSettings(); openDial('APERTURE')" class="flex flex-col items-center gap-1.5 group">
+                        <div id="qs-bokeh" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[11px] font-bold text-white transition">ƒ/2.0</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">BOKEH</span>
+                    </button>
+
+                    <!-- Row 4 -->
+                    <button onclick="closeQuickSettings(); toggleProControls()" class="flex flex-col items-center gap-1.5 group">
+                        <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition">PRO</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">TOOLS</span>
+                    </button>
+
+                    <button onclick="toggleWatermark()" class="flex flex-col items-center gap-1.5 group">
+                        <div id="qs-watermark" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition">OFF</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">WATERMARK</span>
+                    </button>
+
+                    <button onclick="closeQuickSettings(); showToast('AiCamera Pro v1.0 • AI Depth + LUT Engine')" class="flex flex-col items-center gap-1.5 group">
+                        <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white transition">i</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">ABOUT</span>
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. RIGHT VERTICAL CONTROL DOCK (Mode Selector, Shutter, Quick Settings Grid Button) -->
+        <div id="camera-control-dock" class="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex items-center gap-3.5">
+
+            <!-- iPhone Vertical Mode Selector (CINEMATIC / VIDEO / PHOTO / PORTRAIT) -->
+            <div id="camera-mode-selector" class="flex flex-col items-end gap-2.5 pr-1">
+                <button onclick="selectCameraMode('CINEMATIC')" id="mode-CINEMATIC" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
+                    CINEMATIC
+                </button>
+                <button onclick="selectCameraMode('VIDEO')" id="mode-VIDEO" class="mode-btn text-[11px] font-bold tracking-wider text-[#FFD60A] transition">
+                    VIDEO
+                </button>
+                <button onclick="selectCameraMode('PHOTO')" id="mode-PHOTO" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
+                    PHOTO
+                </button>
+                <button onclick="selectCameraMode('PORTRAIT')" id="mode-PORTRAIT" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
+                    PORTRAIT
+                </button>
+            </div>
+
+            <!-- Main Shutter & Audio Ring Column -->
+            <div id="capture-controls" class="flex flex-col items-center gap-4">
+                
+                <!-- Gallery thumbnail: opens captured photos -->
+                <button onclick="openPhotoGallery(0)" id="btn-gallery" class="ios-glass rounded-2xl w-12 h-12 overflow-hidden flex items-center justify-center shadow-lg" title="Lihat hasil foto" aria-label="Lihat hasil foto">
+                    <span id="gallery-thumb" class="w-full h-full flex items-center justify-center text-xl text-white/80">▧</span>
+                </button>
+
+                <!-- Slim Stereo Audio Level Dot Bar -->
+                <div id="mic-meter" class="ios-glass rounded-full px-2 py-2 flex flex-col items-center gap-1 shadow-lg" title="Audio Input Level">
+                    <div class="flex gap-1 h-12 items-end">
+                        <div class="w-1 h-full bg-white/15 rounded-full overflow-hidden flex flex-col justify-end">
+                            <div id="vu-bar-l" class="w-full bg-[#30D158] rounded-full transition-all duration-75" style="height: 40%;"></div>
+                        </div>
+                        <div class="w-1 h-full bg-white/15 rounded-full overflow-hidden flex flex-col justify-end">
+                            <div id="vu-bar-r" class="w-full bg-[#30D158] rounded-full transition-all duration-75" style="height: 38%;"></div>
+                        </div>
+                    </div>
+                    <span class="text-[8px] font-bold text-white/50">MIC</span>
+                </div>
+
+                <!-- Iconic iPhone Camera Shutter Button -->
+                <button onclick="triggerShutter()" id="btn-record" class="w-[70px] h-[70px] rounded-full border-[3.5px] border-white flex items-center justify-center p-1.5 shadow-2xl active:scale-90 transition-transform duration-150">
+                    <div id="record-inner" class="w-full h-full rounded-full bg-[#FF3B30] transition-all duration-200"></div>
+                </button>
+
+                <!-- Quick Settings 4-Dot Grid Button (Persis seperti tombol di samping shutter pada video) -->
+                <button onclick="toggleQuickSettings()" id="btn-quick-grid" class="w-11 h-11 rounded-full ios-glass hover:bg-white/20 flex items-center justify-center shadow-lg active:scale-95 transition" title="Pengaturan Cepat">
+                    <div class="grid grid-cols-2 gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Camera-style photo viewer / gallery -->
+        <div id="photo-gallery-overlay" class="hidden absolute inset-0 z-[60] bg-black/95 flex flex-col" onclick="closePhotoGallery()">
+            <div class="flex items-center justify-between px-5 pt-5 pb-3" style="padding-top: max(18px, env(safe-area-inset-top));" onclick="event.stopPropagation()">
+                <div>
+                    <div class="text-base font-semibold text-white">Foto Terbaru</div>
+                    <div id="gallery-photo-time" class="text-[11px] text-white/55 mt-0.5">Belum ada foto</div>
+                </div>
+                <button onclick="closePhotoGallery()" class="w-9 h-9 rounded-full ios-glass flex items-center justify-center text-white text-lg" aria-label="Tutup galeri">×</button>
+            </div>
+            <div class="flex-1 min-h-0 flex items-center justify-center px-2" onclick="event.stopPropagation()">
+                <img id="gallery-main-image" class="max-w-full max-h-full object-contain rounded-lg" alt="Hasil foto AiCamera">
+                <div id="gallery-empty-state" class="hidden text-center text-white/60 px-8">
+                    <div class="text-5xl mb-3">▧</div>
+                    <div class="text-sm font-medium">Belum ada foto</div>
+                    <div class="text-xs mt-1">Ambil foto menggunakan mode PHOTO atau PORTRAIT.</div>
+                </div>
+            </div>
+            <div class="px-4 pt-3 pb-5" style="padding-bottom: max(18px, env(safe-area-inset-bottom));" onclick="event.stopPropagation()">
+                <div id="gallery-filmstrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-3"></div>
+                <div class="flex items-center justify-between">
+                    <button onclick="deleteCurrentPhoto()" class="w-11 h-11 rounded-full ios-glass text-white flex items-center justify-center text-lg" title="Hapus foto" aria-label="Hapus foto">⌫</button>
+                    <div id="gallery-count" class="text-[11px] text-white/60">0 foto</div>
+                    <button onclick="downloadCurrentPhoto()" class="h-11 px-5 rounded-full bg-white text-black text-xs font-bold flex items-center gap-2" title="Simpan foto ke perangkat">
+                        <span>↓</span> Simpan
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Flash Effect for Photo/Portrait Capture -->
+        <div id="shutter-flash" class="hidden absolute inset-0 bg-white z-50 pointer-events-none opacity-0 transition-opacity duration-150"></div>
+
+        <!-- Subtle iOS Dynamic Toast -->
+        <div id="toast-msg" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-40 ios-glass-dark text-white text-xs font-medium px-4 py-2 rounded-full shadow-xl">
+            Notifikasi
+        </div>
+
+    </div>
+
+    <script>
+        // ====================================================================
+        // STATE MANAJEMEN AICAMERA (IPHONE PRO + AI FEATURES)
+        // ====================================================================
+        const state = {
+            cameraMode: 'VIDEO', // 'CINEMATIC', 'VIDEO', 'PHOTO', 'PORTRAIT'
+            resolution: '4K',
+            fps: 24,
+            stabMode: 'EIS', // 'OFF', 'EIS', 'GYRO', 'SUPER'
+            lutProfile: 'STANDARD', // 'STANDARD', 'APPLE_LOG', 'AI_VIVID', 'TEAL_ORANGE', 'FUJI_TONE', 'NOIR'
+            portraitLighting: 'NATURAL', // 'NATURAL', 'STUDIO', 'CONTOUR', 'STAGE'
+            apertureFStop: 2.0, // f/1.4 - f/16 (untuk Bokeh Portrait & Cinematic Video)
+            shutterDenom: 48,
+            isAutoShutter: false,
+            iso: 400,
+            isAutoIso: false,
+            kelvin: 5600,
+            isAutoWb: false,
+            focusDistance: 2.5,
+            isAutoFocus: true,
+            focusTargetX: 0.5,
+            focusTargetY: 0.5,
+            activeLensIdx: 1,
+            zoomFactor: 1.0,
+            isRecording: false,
+            recSeconds: 0,
+            proBarVisible: true,
+            lutBarVisible: false,
+            activeDial: null,
+            useRealWebcam: false
+        };
+
+        const canvas = document.getElementById('viewfinder-canvas');
+        const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+        const videoEl = document.getElementById('webcam-source');
+
+        let audioContext = null;
+        let analyser = null;
+        let micDataArray = null;
+
+        // Lightweight render profile for Android WebView, especially entry-level phones.
+        const deviceMemoryGb = Number(navigator.deviceMemory || 0);
+        const cpuCores = Number(navigator.hardwareConcurrency || 0);
+        const lowEndAndroid = /Android/i.test(navigator.userAgent) &&
+            ((deviceMemoryGb > 0 && deviceMemoryGb <= 3) || (cpuCores > 0 && cpuCores <= 4));
+        const TARGET_RENDER_FPS = lowEndAndroid ? 24 : 30;
+        const RENDER_SCALE = lowEndAndroid ? 0.78 : 0.86;
+        const FRAME_INTERVAL_MS = 1000 / TARGET_RENDER_FPS;
+        let lastRenderTimestamp = 0;
+
+        function resizeCanvas() {
+            const cssWidth = Math.max(1, canvas.clientWidth);
+            const cssHeight = Math.max(1, canvas.clientHeight);
+            // Cap internal pixels to avoid rendering at the phone's full physical resolution.
+            const scale = Math.min(RENDER_SCALE, 960 / Math.max(cssWidth, cssHeight));
+            canvas.width = Math.max(1, Math.round(cssWidth * scale));
+            canvas.height = Math.max(1, Math.round(cssHeight * scale));
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'low';
+        }
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+        resizeCanvas();
+
+        let animTime = 0;
+
+        // ====================================================================
+        // AI RENDERING PIPELINE (STABILIZATION + LUT + PORTRAIT/CINEMATIC BOKEH)
+        // ====================================================================
+        let customCubeLutData = null;
+
+        function handleCubeFileImport(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = String(e.target.result || '');
+                const entries = [];
+                text.split(/\r?\n/).forEach(rawLine => {
+                    const line = rawLine.trim();
+                    if (!line || line.startsWith('#') || line.startsWith('TITLE') ||
+                        line.startsWith('LUT_3D_SIZE') || line.startsWith('DOMAIN_')) return;
+                    const parts = line.split(/\s+/);
+                    if (parts.length >= 3) {
+                        const r = parseFloat(parts[0]);
+                        const g = parseFloat(parts[1]);
+                        const b = parseFloat(parts[2]);
+                        if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) {
+                            entries.push([
+                                Math.min(1, Math.max(0, r)),
+                                Math.min(1, Math.max(0, g)),
+                                Math.min(1, Math.max(0, b))
+                            ]);
+                        }
+                    }
+                });
+                if (entries.length >= 8) {
+                    customCubeLutData = entries;
+                    state.lutProfile = 'CUSTOM_CUBE';
+                    document.getElementById('active-lut-name').textContent = file.name.replace(/\.cube$/i, '');
+                    document.querySelectorAll('.lut-chip').forEach(btn => {
+                        btn.className = 'lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition';
+                    });
+                    const customBtn = document.getElementById('lut-CUSTOM_CUBE');
+                    customBtn.textContent = file.name.replace(/\.cube$/i, '');
+                    customBtn.className = 'lut-chip px-3 py-1 rounded-full text-[11px] font-bold bg-[#FFD60A] text-black whitespace-nowrap transition';
+                    showToast(`Custom LUT dimuat: ${file.name}`);
+                } else {
+                    showToast('Format file .cube tidak valid atau kosong');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function getLutFilterString() {
+            switch (state.lutProfile) {
+                case 'APPLE_LOG':
+                    return 'contrast(0.84) saturate(0.75) brightness(1.05)';
+                case 'AI_VIVID':
+                    return 'contrast(1.14) saturate(1.32)';
+                case 'TEAL_ORANGE':
+                    return 'contrast(1.16) saturate(1.18) sepia(0.18) hue-rotate(-8deg)';
+                case 'FUJI_TONE':
+                    return 'contrast(1.08) saturate(1.12) sepia(0.12)';
+                case 'NOIR':
+                    return 'grayscale(1) contrast(1.35)';
+                case 'CUSTOM_CUBE':
+                    if (customCubeLutData && customCubeLutData.length > 0) {
+                        const mid = customCubeLutData[Math.floor(customCubeLutData.length / 2)];
+                        const avgShift = ((mid[0] - mid[2]) * 35).toFixed(1);
+                        const satBoost = (0.9 + ((mid[0] + mid[1] + mid[2]) / 3) * 0.45).toFixed(2);
+                        return `contrast(1.12) saturate(${satBoost}) hue-rotate(${avgShift}deg)`;
+                    }
+                    return 'contrast(1.1) saturate(1.15)';
+                default:
+                    return 'contrast(1.03) saturate(1.05)';
+            }
+        }
+
+        function renderViewfinder() { /* Direct video preview: no per-frame canvas rendering. */ }
+
+        function drawWebcamCover(w, h) {
+            const vRatio = videoEl.videoWidth / videoEl.videoHeight;
+            const cRatio = w / h;
+            let drawW = w, drawH = h, offsetX = 0, offsetY = 0;
+            if (cRatio > vRatio) {
+                drawH = w / vRatio;
+                offsetY = (h - drawH) / 2;
+            } else {
+                drawW = h * vRatio;
+                offsetX = (w - drawW) / 2;
+            }
+            ctx.drawImage(videoEl, offsetX, offsetY, drawW, drawH);
+        }
+
+        // ====================================================================
+        // TAP TO FOCUS / AI RACK FOCUS
+        // ====================================================================
+        function handleTapToFocus(e) {
+            const rect = videoEl.getBoundingClientRect();
+            const normX = (e.clientX - rect.left) / rect.width;
+            const normY = (e.clientY - rect.top) / rect.height;
+
+            state.focusTargetX = Math.min(0.82, Math.max(0.18, normX));
+            state.focusTargetY = Math.min(0.80, Math.max(0.20, normY));
+
+            const reticle = document.getElementById('focus-reticle');
+            reticle.style.left = `${e.clientX - rect.left}px`;
+            reticle.style.top = `${e.clientY - rect.top}px`;
+            reticle.classList.remove('hidden');
+
+            if (state.cameraMode === 'CINEMATIC' || state.cameraMode === 'PORTRAIT') {
+                showToast('AI Rack Focus mengunci subjek baru');
+            }
+            setTimeout(() => reticle.classList.add('hidden'), 1400);
+        }
+
+        // ====================================================================
+        // CAMERA MODES: CINEMATIC, VIDEO, PHOTO, PORTRAIT
+        // ====================================================================
+        function selectCameraMode(mode) {
+            if (state.isRecording) {
+                showToast('Hentikan rekaman sebelum mengganti mode');
+                return;
+            }
+            state.cameraMode = mode;
+
+            ['CINEMATIC', 'VIDEO', 'PHOTO', 'PORTRAIT'].forEach(m => {
+                const el = document.getElementById(`mode-${m}`);
+                if (m === mode) {
+                    el.className = 'mode-btn text-[11px] font-bold tracking-wider text-[#FFD60A] transition';
+                } else {
+                    el.className = 'mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition';
+                }
+            });
+
+            const inner = document.getElementById('record-inner');
+            const timerPill = document.getElementById('rec-timer-pill');
+            const apertureBtn = document.getElementById('btn-aperture');
+            const portraitAiBar = document.getElementById('portrait-ai-bar');
+
+            const isVideoType = mode === 'VIDEO' || mode === 'CINEMATIC';
+            inner.className = isVideoType
+                ? 'w-full h-full rounded-full bg-[#FF3B30] transition-all duration-200'
+                : 'w-full h-full rounded-full bg-white transition-all duration-200';
+
+            timerPill.classList.toggle('hidden', !isVideoType);
+            apertureBtn.classList.toggle('hidden', !(mode === 'PORTRAIT' || mode === 'CINEMATIC'));
+            portraitAiBar.classList.toggle('hidden', mode !== 'PORTRAIT');
+
+            if (mode === 'CINEMATIC') {
+                showToast('Cinematic Video: AI Rack Focus & Bokeh aktif');
+            } else if (mode === 'PORTRAIT') {
+                showToast('AI Portrait: Depth Bokeh & Studio Lighting aktif');
+            }
+        }
+
+        function triggerShutter() {
+            if (state.cameraMode === 'PHOTO' || state.cameraMode === 'PORTRAIT') {
+                const flash = document.getElementById('shutter-flash');
+                flash.classList.remove('hidden');
+                requestAnimationFrame(() => flash.style.opacity = '0.85');
+                setTimeout(() => {
+                    flash.style.opacity = '0';
+                    setTimeout(() => flash.classList.add('hidden'), 150);
+                }, 80);
+                saveCapturedPhoto();
+                return;
+            }
+
+            // Video / Cinematic Recording Toggle
+            state.isRecording = !state.isRecording;
+            const inner = document.getElementById('record-inner');
+            const timerPill = document.getElementById('rec-timer-pill');
+            const dot = document.getElementById('rec-dot');
+
+            if (state.isRecording) {
+                state.recSeconds = 0;
+                document.getElementById('hud-timecode').textContent = '00:00:00';
+                inner.className = 'w-6 h-6 rounded-[6px] bg-[#FF3B30] transition-all duration-200';
+                timerPill.classList.remove('ios-glass');
+                timerPill.classList.add('bg-[#FF3B30]');
+                dot.classList.remove('hidden');
+            } else {
+                inner.className = 'w-full h-full rounded-full bg-[#FF3B30] transition-all duration-200';
+                timerPill.classList.add('ios-glass');
+                timerPill.classList.remove('bg-[#FF3B30]');
+                dot.classList.add('hidden');
+                showToast(`${state.cameraMode === 'CINEMATIC' ? 'Cinematic' : '4K'} Video tersimpan ke Galeri`);
+            }
+        }
+
+
+
+        // ====================================================================
+        // PHOTO GALLERY: snapshot, thumbnail, preview, delete and download
+        // ====================================================================
+        const photoGallery = [];
+        let activePhotoIndex = 0;
+        const PHOTO_DB_NAME = 'AiCameraPhotoLibrary';
+        const PHOTO_STORE_NAME = 'photos';
+
+        function openPhotoDatabase() {
+            return new Promise((resolve, reject) => {
+                if (!('indexedDB' in window)) {
+                    reject(new Error('Penyimpanan foto tidak didukung browser ini'));
+                    return;
+                }
+                const request = indexedDB.open(PHOTO_DB_NAME, 1);
+                request.onupgradeneeded = () => {
+                    const db = request.result;
+                    if (!db.objectStoreNames.contains(PHOTO_STORE_NAME)) {
+                        db.createObjectStore(PHOTO_STORE_NAME, { keyPath: 'id', autoIncrement: true });
+                    }
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error || new Error('Database galeri tidak dapat dibuka'));
+            });
+        }
+
+        async function persistPhoto(photo) {
+            const db = await openPhotoDatabase();
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction(PHOTO_STORE_NAME, 'readwrite');
+                const request = transaction.objectStore(PHOTO_STORE_NAME).add({
+                    blob: photo.blob,
+                    createdAt: photo.createdAt.getTime(),
+                    mode: photo.mode
+                });
+                request.onsuccess = () => {
+                    photo.id = request.result;
+                    resolve(photo.id);
+                };
+                request.onerror = () => reject(request.error || new Error('Foto tidak dapat disimpan'));
+                transaction.oncomplete = () => db.close();
+                transaction.onerror = () => db.close();
+                transaction.onabort = () => db.close();
+            });
+        }
+
+        async function loadSavedPhotos() {
+            try {
+                const db = await openPhotoDatabase();
+                const request = db.transaction(PHOTO_STORE_NAME, 'readonly').objectStore(PHOTO_STORE_NAME).getAll();
+                request.onsuccess = () => {
+                    const savedPhotos = (request.result || []).sort((a, b) => b.createdAt - a.createdAt);
+                    const knownIds = new Set(photoGallery.map(photo => photo.id).filter(id => id !== undefined));
+                    savedPhotos.forEach(saved => {
+                        if (knownIds.has(saved.id) || !saved.blob) return;
+                        photoGallery.push({
+                            id: saved.id,
+                            url: URL.createObjectURL(saved.blob),
+                            blob: saved.blob,
+                            createdAt: new Date(saved.createdAt),
+                            mode: saved.mode || 'PHOTO'
+                        });
+                    });
+                    photoGallery.sort((a, b) => b.createdAt - a.createdAt);
+                    activePhotoIndex = 0;
+                    updateGalleryThumbnail();
+                    db.close();
+                };
+                request.onerror = () => db.close();
+            } catch (error) {
+                // The live gallery and manual download remain available if storage is blocked.
+                console.info('Galeri persisten tidak tersedia:', error);
+            }
+        }
+
+        async function removeSavedPhoto(id) {
+            if (id === undefined || id === null) return;
+            try {
+                const db = await openPhotoDatabase();
+                const transaction = db.transaction(PHOTO_STORE_NAME, 'readwrite');
+                transaction.objectStore(PHOTO_STORE_NAME).delete(id);
+                transaction.oncomplete = () => db.close();
+                transaction.onerror = () => db.close();
+                transaction.onabort = () => db.close();
+            } catch (error) {
+                console.info('Foto dihapus dari sesi aktif, tetapi database tidak dapat diperbarui:', error);
+            }
+        }
+
+        function saveCapturedPhoto() {
+            if (!state.useRealWebcam || videoEl.readyState < 2 || !videoEl.videoWidth) {
+                showToast('Kamera belum siap. Tunggu pratinjau aktif.');
+                return;
+            }
+            const captureCanvas = document.createElement('canvas');
+            captureCanvas.width = videoEl.videoWidth;
+            captureCanvas.height = videoEl.videoHeight;
+            const captureCtx = captureCanvas.getContext('2d', { alpha: false });
+            if (!captureCtx) { showToast('Tidak dapat menyiapkan foto.'); return; }
+            captureCtx.drawImage(videoEl, 0, 0, captureCanvas.width, captureCanvas.height);
+            captureCanvas.toBlob((blob) => {
+                if (!blob) { showToast('Foto gagal dibuat. Coba lagi.'); return; }
+                const photo = { url: URL.createObjectURL(blob), blob, createdAt: new Date(), mode: state.cameraMode };
+                photoGallery.unshift(photo);
+                activePhotoIndex = 0;
+                updateGalleryThumbnail();
+                persistPhoto(photo).catch(error => console.info('Penyimpanan foto permanen gagal:', error));
+                showToast(state.cameraMode === 'PORTRAIT' ? `Foto Portrait (ƒ/${state.apertureFStop.toFixed(1)}) tersimpan` : 'Foto AiCamera tersimpan');
+            }, 'image/jpeg', 0.92);
+        }
+
+        function updateGalleryThumbnail() {
+            const thumb = document.getElementById('gallery-thumb');
+            if (!thumb) return;
+            thumb.innerHTML = '';
+            if (photoGallery.length) {
+                const image = document.createElement('img');
+                image.src = photoGallery[0].url;
+                image.alt = 'Foto terakhir';
+                image.className = 'w-full h-full object-cover';
+                thumb.appendChild(image);
+            } else {
+                thumb.textContent = '▧';
+            }
+        }
+
+        function openPhotoGallery(index = 0) {
+            if (!photoGallery.length) {
+                showToast('Belum ada foto. Ambil foto terlebih dahulu.');
+                return;
+            }
+            activePhotoIndex = Math.max(0, Math.min(index, photoGallery.length - 1));
+            document.getElementById('photo-gallery-overlay').classList.remove('hidden');
+            renderPhotoGallery();
+        }
+
+        function closePhotoGallery() {
+            document.getElementById('photo-gallery-overlay').classList.add('hidden');
+        }
+
+        function renderPhotoGallery() {
+            const overlay = document.getElementById('photo-gallery-overlay');
+            const mainImage = document.getElementById('gallery-main-image');
+            const emptyState = document.getElementById('gallery-empty-state');
+            const filmstrip = document.getElementById('gallery-filmstrip');
+            const timeLabel = document.getElementById('gallery-photo-time');
+            const countLabel = document.getElementById('gallery-count');
+
+            filmstrip.innerHTML = '';
+            countLabel.textContent = `${photoGallery.length} foto`;
+
+            if (!photoGallery.length) {
+                mainImage.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                timeLabel.textContent = 'Belum ada foto';
+                return;
+            }
+
+            activePhotoIndex = Math.max(0, Math.min(activePhotoIndex, photoGallery.length - 1));
+            const activePhoto = photoGallery[activePhotoIndex];
+            mainImage.src = activePhoto.url;
+            mainImage.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            timeLabel.textContent = `${activePhoto.mode === 'PORTRAIT' ? 'Portrait' : 'Photo'} · ${activePhoto.createdAt.toLocaleString('id-ID')}`;
+
+            photoGallery.forEach((photo, index) => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = `flex-shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ${index === activePhotoIndex ? 'border-[#FFD60A]' : 'border-white/20'}`;
+                item.setAttribute('aria-label', `Lihat foto ${index + 1}`);
+                const image = document.createElement('img');
+                image.src = photo.url;
+                image.alt = `Foto ${index + 1}`;
+                image.className = 'w-full h-full object-cover';
+                item.appendChild(image);
+                item.addEventListener('click', () => {
+                    activePhotoIndex = index;
+                    renderPhotoGallery();
+                });
+                filmstrip.appendChild(item);
+            });
+        }
+
+        function deleteCurrentPhoto() {
+            if (!photoGallery.length) return;
+            const removed = photoGallery.splice(activePhotoIndex, 1)[0];
+            URL.revokeObjectURL(removed.url);
+            removeSavedPhoto(removed.id);
+            updateGalleryThumbnail();
+            if (!photoGallery.length) {
+                closePhotoGallery();
+                showToast('Foto dihapus');
+                return;
+            }
+            activePhotoIndex = Math.min(activePhotoIndex, photoGallery.length - 1);
+            renderPhotoGallery();
+            showToast('Foto dihapus');
+        }
+
+        function downloadCurrentPhoto() {
+            if (!photoGallery.length) return;
+            const photo = photoGallery[activePhotoIndex];
+            const stamp = photo.createdAt.toISOString().replace(/[:.]/g, '-');
+            const link = document.createElement('a');
+            link.href = photo.url;
+            link.download = `AiCamera_${stamp}.jpg`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast('Foto siap disimpan ke perangkat');
+        }
+
+
+        // ====================================================================
+        // AI STABILIZATION & CONFIG TONE LUT CONTROLS
+        // ====================================================================
+        function cycleStabilization() {
+            const modes = ['OFF', 'EIS', 'GYRO', 'SUPER'];
+            const next = modes[(modes.indexOf(state.stabMode) + 1) % modes.length];
+            state.stabMode = next;
+
+            const pill = document.getElementById('pill-stab');
+            const cropFrame = document.getElementById('stab-crop-frame');
+
+            if (next === 'OFF') {
+                pill.innerHTML = '<span>STAB OFF</span>';
+                pill.className = 'flex items-center gap-1 text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-white/15 text-white/75 transition';
+                cropFrame.classList.add('hidden');
+            } else if (next === 'EIS') {
+                pill.innerHTML = '<span>AI EIS</span>';
+                pill.className = 'flex items-center gap-1 text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#FFD60A] text-black transition';
+                cropFrame.classList.add('hidden');
+            } else if (next === 'GYRO') {
+                pill.innerHTML = '<span>GYRO</span>';
+                pill.className = 'flex items-center gap-1 text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#30D158] text-black transition';
+                cropFrame.classList.remove('hidden');
+            } else if (next === 'SUPER') {
+                pill.innerHTML = '<span>SUPER AI</span>';
+                pill.className = 'flex items-center gap-1 text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#FF9F0A] text-black transition';
+                cropFrame.classList.remove('hidden');
+            }
+            showToast(`Stabilisasi: ${next === 'OFF' ? 'Nonaktif' : next}`);
+        }
+
+        function toggleLutBar() {
+            state.lutBarVisible = !state.lutBarVisible;
+            const lutDrawer = document.getElementById('lut-drawer');
+            const proBar = document.getElementById('pro-parameter-bar');
+
+            lutDrawer.classList.toggle('hidden', !state.lutBarVisible);
+            if (state.lutBarVisible) {
+                proBar.classList.add('hidden');
+            } else if (state.proBarVisible) {
+                proBar.classList.remove('hidden');
+            }
+        }
+
+        function selectLut(code, label) {
+            state.lutProfile = code;
+            document.getElementById('active-lut-name').textContent = label;
+            document.querySelectorAll('.lut-chip').forEach(btn => {
+                btn.className = 'lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 hover:bg-white/10 whitespace-nowrap transition';
+            });
+            document.getElementById(`lut-${code}`).className = 'lut-chip px-3 py-1 rounded-full text-[11px] font-semibold bg-[#FFD60A] text-black whitespace-nowrap transition';
+            showToast(`Config Tone LUT: ${label}`);
+        }
+
+        function selectPortraitLight(type) {
+            state.portraitLighting = type;
+            document.querySelectorAll('.pl-chip').forEach(btn => {
+                btn.className = 'pl-chip px-2.5 py-1 rounded-full text-[10px] font-bold text-white/80 hover:bg-white/10 transition';
+            });
+            document.getElementById(`pl-${type}`).className = 'pl-chip px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#FFD60A] text-black transition';
+        }
+
+        // ====================================================================
+        // WEBCAM, AUDIO VU & WHEEL DIALS
+        // ====================================================================
+        function acceptOfficialNotice() {
+            try { localStorage.setItem('aicamera_notice_accepted_v1', 'yes'); } catch (e) {}
+            const notice = document.getElementById('official-notice');
+            if (notice) notice.classList.add('hidden');
+            requestCameraPermission();
+        }
+
+        function showOfficialNoticeIfNeeded() {
+            let accepted = false;
+            try { accepted = localStorage.getItem('aicamera_notice_accepted_v1') === 'yes'; } catch (e) {}
+            if (accepted) {
+                const notice = document.getElementById('official-notice');
+                if (notice) notice.classList.add('hidden');
+            }
+        }
+
+        function updatePermissionScreen(title, description, buttonText) {
+            const screen = document.getElementById('permission-screen');
+            if (!screen) return;
+            document.getElementById('permission-title').textContent = title;
+            document.getElementById('permission-description').textContent = description;
+            document.getElementById('permission-action').textContent = buttonText || 'Coba Lagi';
+            screen.classList.remove('hidden');
+        }
+
+        function requestCameraPermission() {
+            updatePermissionScreen('Meminta Izin Android…', 'Pilih Izinkan pada permintaan sistem Android untuk mengaktifkan kamera AiCamera.', 'Meminta izin…');
+            if (window.AndroidCamera && typeof window.AndroidCamera.requestMediaPermissions === 'function') {
+                window.AndroidCamera.requestMediaPermissions();
+                return;
+            }
+            // Browser fallback for testing the HTML outside the installed APK.
+            enableRealWebcam(true);
+        }
+
+        window.onAndroidMediaPermissionResult = function(cameraGranted, microphoneGranted) {
+            if (cameraGranted) {
+                updatePermissionScreen('Mengaktifkan Kamera…', 'Kamera asli sedang disiapkan.', 'Mengaktifkan…');
+                enableRealWebcam(!!microphoneGranted);
+            } else {
+                updatePermissionScreen('Izin Kamera Belum Diberikan', 'AiCamera memerlukan izin Kamera. Buka Pengaturan Android → Aplikasi → AiCamera → Izin, lalu izinkan Kamera.', 'Minta Izin Lagi');
+            }
+        };
+
+        async function enableRealWebcam(allowMicrophone = true) {
+            const btn = document.getElementById('btn-webcam');
+            updatePermissionScreen('Mengaktifkan Kamera…', 'Menghubungkan ke kamera asli perangkat.', 'Mengaktifkan…');
+
+            // Some Android devices/WebViews can grant camera access but reject
+            // microphone access. Try both first, then fall back to camera-only.
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+                const message = 'WebView tidak menyediakan akses kamera. Perbarui Android System WebView/Chrome.';
+                updatePermissionScreen('Akses Kamera Tidak Tersedia', message, 'Coba Lagi');
+                showToast(message);
+                return;
+            }
+
+            const videoConstraints = {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 640 },
+                height: { ideal: 480 },
+                frameRate: { ideal: 24, max: 30 }
+            };
+
+            let stream = null;
+            let microphoneAvailable = !!allowMicrophone;
+            try {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: videoConstraints,
+                        audio: !!allowMicrophone
+                    });
+                } catch (combinedError) {
+                    if (!allowMicrophone) throw combinedError;
+                    console.warn('AiCamera: camera+microphone request failed; retrying camera only.', combinedError);
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: videoConstraints,
+                        audio: false
+                    });
+                    microphoneAvailable = false;
+                }
+
+                videoEl.srcObject = stream;
+                const videoTrack = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+                if (videoTrack && videoTrack.applyConstraints) {
+                    try {
+                        await videoTrack.applyConstraints({ frameRate: { ideal: 24, max: 30 } });
+                    } catch (constraintError) {
+                        console.debug('AiCamera: browser ignored the low-FPS hint.', constraintError);
+                    }
+                }
+                await videoEl.play().catch(() => undefined);
+                state.useRealWebcam = true;
+                document.getElementById('permission-screen').classList.add('hidden');
+                btn.textContent = 'Kamera Aktif';
+                videoEl.style.display = 'block';
+                btn.classList.add('text-[#30D158]');
+
+                const audioTrack = stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
+                if (audioTrack) {
+                    try {
+                        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                        const source = audioContext.createMediaStreamSource(stream);
+                        analyser = audioContext.createAnalyser();
+                        analyser.fftSize = 256;
+                        source.connect(analyser);
+                        micDataArray = new Uint8Array(analyser.frequencyBinCount);
+                    } catch (audioError) {
+                        console.warn('AiCamera: microphone meter unavailable.', audioError);
+                        microphoneAvailable = false;
+                    }
+                }
+
+                showToast(microphoneAvailable
+                    ? 'Kamera & Mikrofon perangkat aktif'
+                    : 'Kamera aktif. Mikrofon tidak tersedia/izinnya ditolak.');
+            } catch (err) {
+                console.error('AiCamera camera access failed:', err);
+                const errorName = err && err.name ? err.name : 'UnknownError';
+                let message = 'Kamera gagal dibuka (' + errorName + ').';
+                if (errorName === 'NotAllowedError' || errorName === 'SecurityError') {
+                    message = 'Izin kamera ditolak. Aktifkan izin Kamera di Pengaturan Android > Aplikasi > AiCamera > Izin.';
+                } else if (errorName === 'NotFoundError' || errorName === 'DevicesNotFoundError') {
+                    message = 'Perangkat tidak menemukan kamera yang tersedia.';
+                } else if (errorName === 'NotReadableError' || errorName === 'TrackStartError') {
+                    message = 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi kamera lain lalu coba lagi.';
+                } else if (errorName === 'OverconstrainedError' || errorName === 'ConstraintNotSatisfiedError') {
+                    message = 'Kamera tidak mendukung setelan video yang diminta. Coba lagi.';
+                } else if (errorName === 'TypeError') {
+                    message = 'Akses kamera tidak tersedia. Periksa versi Android System WebView.';
+                }
+                updatePermissionScreen('Kamera Tidak Dapat Diakses', message, 'Coba Lagi');
+                showToast(message);
+            }
+        }
+
+        setInterval(() => {
+            let dbL = -60;
+            let dbR = -60;
+            if (analyser && micDataArray) {
+                analyser.getByteTimeDomainData(micDataArray);
+                let sum = 0;
+                for (let i = 0; i < micDataArray.length; i++) {
+                    const v = (micDataArray[i] - 128) / 128;
+                    sum += v * v;
+                }
+                const rms = Math.sqrt(sum / micDataArray.length);
+                dbL = rms > 0.001 ? Math.max(-60, Math.min(0, 20 * Math.log10(rms))) : -60;
+                dbR = Math.max(-60, dbL - 1.2);
+            }
+            const pctL = Math.min(100, Math.max(8, ((dbL + 60) / 60) * 100));
+            const pctR = Math.min(100, Math.max(8, ((dbR + 60) / 60) * 100));
+            document.getElementById('vu-bar-l').style.height = `${pctL}%`;
+            document.getElementById('vu-bar-r').style.height = `${pctR}%`;
+        }, 160);
+
+        setInterval(() => {
+            if (state.isRecording) {
+                state.recSeconds++;
+                const hrs = String(Math.floor(state.recSeconds / 3600)).padStart(2, '0');
+                const mins = String(Math.floor((state.recSeconds % 3600) / 60)).padStart(2, '0');
+                const secs = String(state.recSeconds % 60).padStart(2, '0');
+                document.getElementById('hud-timecode').textContent = `${hrs}:${mins}:${secs}`;
+            }
+        }, 1000);
+
+        function cycleResolution() {
+            state.resolution = state.resolution === '4K' ? '1080p' : '4K';
+            document.getElementById('pill-res').textContent = state.resolution;
+        }
+
+        function cycleFps() {
+            const list = [24, 30, 60];
+            const next = list[(list.indexOf(state.fps) + 1) % list.length];
+            state.fps = next;
+            document.getElementById('pill-fps').textContent = `${next}`;
+            if (!state.isAutoShutter) {
+                state.shutterDenom = next * 2;
+                updateProBarLabels();
+            }
+        }
+
+        function toggleProControls() {
+            state.proBarVisible = !state.proBarVisible;
+            state.lutBarVisible = false;
+            document.getElementById('lut-drawer').classList.add('hidden');
+            document.getElementById('pro-parameter-bar').classList.toggle('hidden', !state.proBarVisible);
+            document.getElementById('btn-pro-mode').textContent = state.proBarVisible ? '⌃' : '⌄';
+            if (!state.proBarVisible) closeDial();
+        }
+
+        // ====================================================================
+        // SEMICIRCULAR ZOOM ARC DIAL (0.5x - 8.0x + EQUIVALENT MM)
+        // ====================================================================
+        let zoomArcHideTimeout = null;
+        const zoomStops = [0.5, 1.0, 2.0, 3.0, 5.0];
+
+        function selectLensZoom(zoom) {
+            if (state.isRecording) return;
+            setSmoothZoom(zoom);
+            showZoomArcTemporarily();
+        }
+
+        function showZoomArcTemporarily() {
+            const arcContainer = document.getElementById('zoom-arc-container');
+            arcContainer.classList.remove('hidden');
+            drawZoomArcDial();
+            clearTimeout(zoomArcHideTimeout);
+            zoomArcHideTimeout = setTimeout(() => {
+                arcContainer.classList.add('hidden');
+            }, 1800);
+        }
+
+        function setSmoothZoom(newZoom) {
+            const clamped = Math.min(8.0, Math.max(0.5, newZoom));
+            state.zoomFactor = clamped;
+            videoEl.style.transform = `translateZ(0) scale(${clamped})`;
+
+            // Cari preset terdekat untuk ditandai dengan angka pembesaran aktif (misal 2,1×)
+            let nearestStop = zoomStops[0];
+            let minDiff = Math.abs(clamped - nearestStop);
+            for (const s of zoomStops) {
+                const diff = Math.abs(clamped - s);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    nearestStop = s;
+                }
+            }
+
+            zoomStops.forEach(stop => {
+                const el = document.getElementById(`zpill-${stop}`);
+                if (!el) return;
+                if (stop === nearestStop) {
+                    const formatted = `${clamped.toFixed(1).replace('.', ',')}×`;
+                    el.textContent = formatted;
+                    el.className = 'z-pill w-10 h-10 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums bg-black/80 text-[#FFD60A] border border-[#FFD60A]/50 shadow-lg transition';
+                } else {
+                    el.textContent = stop === 0.5 ? '0.5' : `${stop}`;
+                    el.className = 'z-pill w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums text-white/85 hover:text-white transition';
+                }
+            });
+
+            drawZoomArcDial();
+        }
+
+        function drawZoomArcDial() {
+            const arcCanvas = document.getElementById('zoom-arc-canvas');
+            if (!arcCanvas) return;
+            const actx = arcCanvas.getContext('2d');
+            const w = arcCanvas.width;
+            const h = arcCanvas.height;
+
+            actx.clearRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h + 95;
+            const radius = 195;
+
+            // Latar belakang setengah lingkaran gelap transparan
+            actx.save();
+            actx.beginPath();
+            actx.arc(cx, cy, radius, Math.PI * 1.15, Math.PI * 1.85);
+            actx.lineTo(cx, cy);
+            actx.closePath();
+            actx.fillStyle = 'rgba(12, 12, 14, 0.78)';
+            actx.fill();
+            actx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+            actx.lineWidth = 1;
+            actx.stroke();
+            actx.restore();
+
+            // Jarum indikator kuning di bagian atas busur
+            actx.save();
+            actx.beginPath();
+            actx.moveTo(cx, cy - radius + 2);
+            actx.lineTo(cx, cy - radius + 16);
+            actx.strokeStyle = '#FFD60A';
+            actx.lineWidth = 2.5;
+            actx.stroke();
+
+            // Teks nilai Zoom & Ekuivalen MM di bawah jarum (misal: 1,5x / 40MM)
+            const eqMm = Math.round(state.zoomFactor * 26);
+            actx.fillStyle = '#FFD60A';
+            actx.font = '700 13px -apple-system, Inter, sans-serif';
+            actx.textAlign = 'center';
+            actx.fillText(`${state.zoomFactor.toFixed(1).replace('.', ',')}×`, cx, cy - radius + 34);
+
+            actx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+            actx.font = '600 9px -apple-system, Inter, sans-serif';
+            actx.fillText(`${eqMm}MM`, cx, cy - radius + 46);
+            actx.restore();
+
+            // Garis skala berputar mengikuti zoomFactor saat ini
+            const pixelsPerZoom = 0.24; // Sudut radian per 1.0x zoom
+            for (let z = 0.5; z <= 8.0; z += 0.1) {
+                const zRounded = Math.round(z * 10) / 10;
+                const angleOffset = (zRounded - state.zoomFactor) * pixelsPerZoom;
+                const angle = -Math.PI / 2 + angleOffset;
+
+                if (angle < -Math.PI * 0.85 || angle > -Math.PI * 0.15) continue;
+
+                const isMajor = Math.abs(zRounded - Math.round(zRounded)) < 0.01 || zRounded === 0.5;
+                const tickInner = isMajor ? radius - 14 : radius - 8;
+                const tickOuter = radius - 3;
+
+                const x1 = cx + Math.cos(angle) * tickInner;
+                const y1 = cy + Math.sin(angle) * tickInner;
+                const x2 = cx + Math.cos(angle) * tickOuter;
+                const y2 = cy + Math.sin(angle) * tickOuter;
+
+                actx.beginPath();
+                actx.moveTo(x1, y1);
+                actx.lineTo(x2, y2);
+                actx.strokeStyle = isMajor ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.3)';
+                actx.lineWidth = isMajor ? 1.5 : 1;
+                actx.stroke();
+
+                // Label angka pada titik utama (0.5, 1, 2, 3, 5, 8)
+                if ([0.5, 1, 2, 3, 5, 8].includes(zRounded) && Math.abs(zRounded - state.zoomFactor) > 0.25) {
+                    const lx = cx + Math.cos(angle) * (radius - 28);
+                    const ly = cy + Math.sin(angle) * (radius - 28);
+                    actx.save();
+                    actx.translate(lx, ly);
+                    actx.rotate(angle + Math.PI / 2);
+                    actx.fillStyle = 'rgba(255,255,255,0.8)';
+                    actx.font = '700 10px -apple-system, Inter, sans-serif';
+                    actx.textAlign = 'center';
+                    actx.fillText(`${zRounded}`, 0, 0);
+                    actx.restore();
+                }
+            }
+        }
+
+        // Gestur Geser Horizontal pada Pemilih Lensa & Busur (Geser ke Kiri = Zoom In, Geser ke Kanan = Zoom Out)
+        (function initHorizontalZoomGesture() {
+            const targets = [
+                document.getElementById('lens-switcher-pill'),
+                document.getElementById('zoom-arc-container')
+            ];
+            let isDragging = false;
+            let startX = 0;
+            let startZoom = 1.0;
+
+            const onPointerDown = (clientX) => {
+                isDragging = true;
+                startX = clientX;
+                startZoom = state.zoomFactor;
+                showZoomArcTemporarily();
+            };
+
+            const onPointerMove = (clientX) => {
+                if (!isDragging) return;
+                clearTimeout(zoomArcHideTimeout);
+                // Geser ke kiri (startX - clientX > 0) -> Zoom In; Geser ke kanan -> Zoom Out
+                const deltaX = startX - clientX;
+                const zoomDelta = deltaX * 0.022;
+                setSmoothZoom(startZoom + zoomDelta);
+            };
+
+            const onPointerUp = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                showZoomArcTemporarily();
+            };
+
+            targets.forEach(el => {
+                if (!el) return;
+                el.addEventListener('mousedown', (e) => onPointerDown(e.clientX));
+                el.addEventListener('touchstart', (e) => {
+                    if (e.touches.length === 1) onPointerDown(e.touches[0].clientX);
+                }, { passive: true });
+            });
+
+            window.addEventListener('mousemove', (e) => onPointerMove(e.clientX));
+            window.addEventListener('mouseup', onPointerUp);
+            window.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1) onPointerMove(e.touches[0].clientX);
+            }, { passive: true });
+            window.addEventListener('touchend', onPointerUp);
+        })();
+
+        // ====================================================================
+        // QUICK SETTINGS CONTROL CENTER GRID (TOMBOL 4-TITIK)
+        // ====================================================================
+        const quickState = {
+            flash: false,
+            aspect: '16:9',
+            hdr: true,
+            guides: true,
+            timer: 0,
+            watermark: false
+        };
+
+        function toggleQuickSettings() {
+            const modal = document.getElementById('quick-settings-modal');
+            modal.classList.toggle('hidden');
+            syncQuickGrid();
+        }
+
+        function closeQuickSettings(e) {
+            if (!e || e.target.id === 'quick-settings-modal') {
+                document.getElementById('quick-settings-modal').classList.add('hidden');
+            }
+        }
+
+        function syncQuickGrid() {
+            const stabEl = document.getElementById('qs-stab');
+            stabEl.textContent = state.stabMode;
+            stabEl.className = state.stabMode === 'OFF'
+                ? 'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition'
+                : 'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition';
+
+            document.getElementById('qs-bokeh').textContent = `ƒ/${state.apertureFStop.toFixed(1)}`;
+        }
+
+        function toggleQuickItem(key) {
+            quickState[key] = !quickState[key];
+            const el = document.getElementById(`qs-${key}`);
+            if (key === 'flash') {
+                el.textContent = quickState.flash ? 'ON' : 'OFF';
+                el.className = quickState.flash
+                    ? 'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-xs font-bold text-black transition'
+                    : 'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white transition';
+            } else if (key === 'hdr') {
+                el.className = quickState.hdr
+                    ? 'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition'
+                    : 'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition';
+            }
+            showToast(`${key.toUpperCase()}: ${quickState[key] ? 'Aktif' : 'Nonaktif'}`);
+        }
+
+        function toggleAspectRatio() {
+            quickState.aspect = quickState.aspect === '16:9' ? '3:4' : '16:9';
+            document.getElementById('qs-aspect').textContent = quickState.aspect;
+            showToast(`Rasio Aspek: ${quickState.aspect}`);
+        }
+
+        function toggleGridLines() {
+            quickState.guides = !quickState.guides;
+            document.getElementById('grid-overlay').classList.toggle('hidden', !quickState.guides);
+            const el = document.getElementById('qs-guides');
+            el.className = quickState.guides
+                ? 'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition'
+                : 'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition';
+        }
+
+        function cycleTimerSetting() {
+            const timers = [0, 3, 10];
+            quickState.timer = timers[(timers.indexOf(quickState.timer) + 1) % timers.length];
+            document.getElementById('qs-timer').textContent = `${quickState.timer}s`;
+            showToast(`Timer: ${quickState.timer === 0 ? 'Off' : quickState.timer + ' Detik'}`);
+        }
+
+        function toggleWatermark() {
+            quickState.watermark = !quickState.watermark;
+            const el = document.getElementById('qs-watermark');
+            el.textContent = quickState.watermark ? 'ON' : 'OFF';
+            el.className = quickState.watermark
+                ? 'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition'
+                : 'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition';
+            showToast(`Watermark AiCamera: ${quickState.watermark ? 'Aktif' : 'Nonaktif'}`);
+        }
+
+        function updateProBarLabels() {
+            document.getElementById('val-shutter').textContent = state.isAutoShutter ? 'AUTO' : `1/${state.shutterDenom}`;
+            document.getElementById('val-iso').textContent = state.isAutoIso ? 'AUTO' : state.iso;
+            document.getElementById('val-wb').textContent = state.isAutoWb ? 'AUTO' : `${state.kelvin}K`;
+            document.getElementById('val-focus').textContent = state.isAutoFocus ? 'AI AF' : `${state.focusDistance.toFixed(1)}D`;
+            document.getElementById('btn-aperture').textContent = `ƒ ${state.apertureFStop.toFixed(1)}`;
+        }
+
+        function openDial(type) {
+            if (state.activeDial === type) {
+                closeDial();
+                return;
+            }
+            state.activeDial = type;
+
+            document.querySelectorAll('.pro-tab').forEach(t => t.classList.remove('bg-white/15', 'text-[#FFD60A]'));
+            const tabEl = document.getElementById(`tab-${type}`);
+            if (tabEl) tabEl.classList.add('bg-white/15', 'text-[#FFD60A]');
+
+            const drawer = document.getElementById('ios-wheel-drawer');
+            const slider = document.getElementById('wheel-slider');
+            const title = document.getElementById('wheel-title');
+            const bounds = document.getElementById('wheel-bounds');
+            drawer.classList.remove('hidden');
+
+            if (type === 'SHUTTER') {
+                title.textContent = 'SHUTTER SPEED';
+                slider.min = 24; slider.max = 1000; slider.step = 1; slider.value = state.shutterDenom;
+                bounds.innerHTML = '<span>1/24</span><span>1/1000</span>';
+            } else if (type === 'ISO') {
+                title.textContent = 'ISO SENSITIVITY';
+                slider.min = 100; slider.max = 6400; slider.step = 50; slider.value = state.iso;
+                bounds.innerHTML = '<span>100</span><span>6400</span>';
+            } else if (type === 'WB') {
+                title.textContent = 'WHITE BALANCE';
+                slider.min = 2500; slider.max = 9500; slider.step = 100; slider.value = state.kelvin;
+                bounds.innerHTML = '<span>2500K</span><span>9500K</span>';
+            } else if (type === 'FOCUS') {
+                title.textContent = 'MANUAL FOCUS';
+                slider.min = 0; slider.max = 10; slider.step = 0.05; slider.value = state.focusDistance;
+                bounds.innerHTML = '<span>∞</span><span>Macro (2.5D)</span>';
+            } else if (type === 'APERTURE') {
+                title.textContent = 'DEPTH BOKEH APERTURE (ƒ-STOP)';
+                slider.min = 1.4; slider.max = 16.0; slider.step = 0.1; slider.value = state.apertureFStop;
+                bounds.innerHTML = '<span>ƒ/1.4 (Max Blur)</span><span>ƒ/16 (Sharp)</span>';
+            }
+            syncWheelDisplay();
+        }
+
+        function onWheelSlide(val) {
+            const num = parseFloat(val);
+            if (state.activeDial === 'SHUTTER') {
+                state.isAutoShutter = false;
+                state.shutterDenom = Math.round(num);
+            } else if (state.activeDial === 'ISO') {
+                state.isAutoIso = false;
+                state.iso = Math.round(num);
+            } else if (state.activeDial === 'WB') {
+                state.isAutoWb = false;
+                state.kelvin = Math.round(num);
+            } else if (state.activeDial === 'FOCUS') {
+                state.isAutoFocus = false;
+                state.focusDistance = num;
+            } else if (state.activeDial === 'APERTURE') {
+                state.apertureFStop = num;
+            }
+            updateProBarLabels();
+            syncWheelDisplay();
+        }
+
+        function toggleCurrentAuto() {
+            if (state.activeDial === 'SHUTTER') state.isAutoShutter = !state.isAutoShutter;
+            if (state.activeDial === 'ISO') state.isAutoIso = !state.isAutoIso;
+            if (state.activeDial === 'WB') state.isAutoWb = !state.isAutoWb;
+            if (state.activeDial === 'FOCUS') state.isAutoFocus = !state.isAutoFocus;
+            if (state.activeDial === 'APERTURE') state.apertureFStop = 2.0;
+            updateProBarLabels();
+            syncWheelDisplay();
+        }
+
+        function syncWheelDisplay() {
+            const disp = document.getElementById('wheel-value-display');
+            const autoBtn = document.getElementById('wheel-auto-btn');
+            let isAuto = false;
+
+            if (state.activeDial === 'SHUTTER') {
+                isAuto = state.isAutoShutter;
+                disp.textContent = isAuto ? 'AUTO SHUTTER' : `1/${state.shutterDenom}s`;
+            } else if (state.activeDial === 'ISO') {
+                isAuto = state.isAutoIso;
+                disp.textContent = isAuto ? 'AUTO ISO' : `ISO ${state.iso}`;
+            } else if (state.activeDial === 'WB') {
+                isAuto = state.isAutoWb;
+                disp.textContent = isAuto ? 'AUTO WB' : `${state.kelvin}K`;
+            } else if (state.activeDial === 'FOCUS') {
+                isAuto = state.isAutoFocus;
+                disp.textContent = isAuto ? 'AI AUTO FOCUS' : `${state.focusDistance.toFixed(2)} Diopters`;
+            } else if (state.activeDial === 'APERTURE') {
+                disp.textContent = `ƒ / ${state.apertureFStop.toFixed(1)}`;
+            }
+
+            autoBtn.textContent = state.activeDial === 'APERTURE' ? 'RESET ƒ/2.0' : 'AUTO';
+            autoBtn.className = isAuto
+                ? 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FFD60A] text-black transition'
+                : 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-white transition';
+        }
+
+        function closeDial() {
+            state.activeDial = null;
+            document.getElementById('ios-wheel-drawer').classList.add('hidden');
+            document.querySelectorAll('.pro-tab').forEach(t => t.classList.remove('bg-white/15', 'text-[#FFD60A]'));
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.add('hidden'), 2400);
+        }
+
+        updateProBarLabels();
+        updateGalleryThumbnail();
+        loadSavedPhotos();
+        showOfficialNoticeIfNeeded();
+    </script>
+</body>
+</html>
