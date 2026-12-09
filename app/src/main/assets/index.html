@@ -620,6 +620,16 @@
             #toolbar-camera-controls button { min-height: 32px; }
             #pro-parameter-bar, #lut-drawer { top: calc(env(safe-area-inset-top) + 92px) !important; }
         }
+        /* AiCamera 4.5 layout and preview refinement */
+        #lut-preview-canvas { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; z-index:1; }
+        #aspect-ratio-guide { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border:1px solid rgba(255,255,255,.78); border-radius:3px; box-shadow:0 0 0 9999px rgba(0,0,0,.18); pointer-events:none; z-index:4; transition:width .18s ease,height .18s ease; }
+        #btn-record { border-width:2px !important; border-color:rgba(255,255,255,.68) !important; background:rgba(255,255,255,.055) !important; box-shadow:0 2px 15px rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,255,255,.10) !important; -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+        #camera-control-dock { gap:3px !important; }
+        #camera-mode-selector { gap:6px !important; padding-top:4px !important; padding-bottom:4px !important; }
+        #camera-mode-selector .mode-btn { min-height:30px !important; padding-top:4px !important; padding-bottom:4px !important; }
+        #zoom-control-wrapper { bottom:calc(128px + env(safe-area-inset-bottom)) !important; }
+        #quick-quality-panel[hidden] { display:none !important; }
+        @media (orientation:portrait) { #zoom-control-wrapper { bottom:calc(128px + env(safe-area-inset-bottom)) !important; } #camera-control-dock { gap:2px !important; } }
 </style>
 </head>
 <body class="w-screen h-screen flex items-center justify-center bg-black">
@@ -696,17 +706,14 @@
         <div id="top-toolbar" class="absolute top-4 left-5 z-20 flex flex-col items-start gap-1.5 pointer-events-none">
             <div id="top-toolbar-main" class="pointer-events-none flex items-center gap-1.5 max-w-full">
                 <div id="camera-brand-pill" class="pointer-events-auto flex items-center gap-1.5 ios-glass rounded-full px-3.5 py-1.5 shadow-lg whitespace-nowrap">
-                    <img src="aicamera-logo.webp" alt="" class="w-5 h-5 rounded-full object-contain bg-white" />
+                    
                     <span class="text-xs font-bold tracking-tight text-[#FFD60A]">AiCamera</span>
-                    <span class="text-white/25 text-xs">•</span>
-                    <button onclick="cycleResolution()" id="pill-res" class="text-xs font-semibold text-white hover:text-[#FFD60A] transition">4K</button>
-                    <span class="text-white/25 text-xs">•</span>
-                    <button onclick="cycleFps()" id="pill-fps" class="tabular-nums text-xs font-semibold text-white hover:text-[#FFD60A] transition">30</button>
+                    
                 </div>
                 <div id="toolbar-camera-controls" class="pointer-events-auto flex items-center gap-1.5 ios-glass rounded-full px-2 py-1.5 shadow-lg whitespace-nowrap">
-                    <button onclick="cycleStabilization()" id="pill-stab" class="flex items-center text-[10px] font-bold tracking-wider px-2 py-1 rounded-full bg-[#FFD60A] text-black transition"><span>AI EIS</span></button>
+                    <button onclick="handleModeFeatureClick()" id="pill-stab" class="hidden flex items-center text-[10px] font-bold tracking-wider px-2 py-1 rounded-full bg-white/15 text-white transition" aria-label="Fitur mode kamera">LIVE PHOTO</button>
                     <span class="text-white/20 text-xs">•</span>
-                    <button onclick="toggleLutBar()" id="btn-lut" class="rounded-full px-2 py-1 text-[10px] font-semibold text-white/95 transition whitespace-nowrap">LUT: <span id="active-lut-name">Standard</span></button>
+                    <button onclick="toggleLutBar()" id="btn-lut" class="rounded-full px-2 py-1 text-[10px] font-semibold text-white/95 transition whitespace-nowrap">LUT</button>
                     <button onclick="openDial('APERTURE')" id="btn-aperture" class="rounded-full px-2 py-1 text-[10px] font-bold text-white transition whitespace-nowrap">ƒ 2.0</button>
                     <button onclick="toggleProControls()" id="btn-pro-mode" class="rounded-full w-7 h-7 flex items-center justify-center text-white font-bold text-xs border border-white/25 transition" aria-label="Tampilkan ISO, shutter, white balance, dan fokus">⌄</button>
                 </div>
@@ -864,6 +871,10 @@
                     </button>
 
 
+                    <button onclick="showQuickQualityPanel()" class="col-span-3 flex flex-col items-start justify-center gap-1 rounded-2xl border border-white/15 bg-white/5 py-3 px-4 text-left group">
+                        <span class="text-[11px] font-bold tracking-wider text-white">KUALITAS VIDEO</span>
+                        <span id="qs-quality-summary" class="text-[10px] text-white/60">Atur resolusi dan FPS kamera</span>
+                    </button>
                     <!-- Row 5: Theme selector - clean monochrome text only -->
                     <button onclick="showQuickThemePanel()" class="col-span-3 flex flex-col items-start justify-center gap-1 rounded-2xl border border-white/15 bg-white/5 py-3 px-4 text-left group">
                         <span class="text-[11px] font-bold tracking-wider text-white">TEMA TAMPILAN</span>
@@ -896,6 +907,22 @@
                             <span class="min-w-0"><span class="block text-[12px] font-bold text-white">Matte Black</span><span class="block text-[10px] text-white/55 mt-1">Hitam solid minimalis</span></span>
                         </button>
                     </div>
+                </div>
+                </div>
+                <div id="quick-quality-panel" hidden class="mt-1">
+                    <div class="flex items-center justify-between mb-4">
+                        <div><div class="text-white text-sm font-bold">Kualitas Video</div><div class="text-white/50 text-[10px] mt-0.5">Pilih resolusi dan FPS yang didukung kamera.</div></div>
+                        <button onclick="backToQuickSettingsGrid()" class="rounded-full px-3 py-2 text-[10px] font-bold text-white/80 bg-white/10 border border-white/10">Kembali</button>
+                    </div>
+                    <div class="rounded-2xl border border-white/10 bg-white/5 p-3 mb-3">
+                        <label for="quality-resolution" class="block text-[10px] font-bold tracking-wider text-white/65 mb-2">RESOLUSI</label>
+                        <select id="quality-resolution" onchange="applyCameraResolution(this.value)" class="w-full rounded-xl bg-black/45 border border-white/15 px-3 py-3 text-sm text-white outline-none"><option value="1080p">1080p</option><option value="720p">720p</option><option value="4K">4K (jika didukung)</option></select>
+                    </div>
+                    <div class="rounded-2xl border border-white/10 bg-white/5 p-3 mb-3">
+                        <label for="quality-fps" class="block text-[10px] font-bold tracking-wider text-white/65 mb-2">FRAME RATE</label>
+                        <select id="quality-fps" onchange="applyCameraFps(this.value)" class="w-full rounded-xl bg-black/45 border border-white/15 px-3 py-3 text-sm text-white outline-none"><option value="24">24 FPS</option><option value="30" selected>30 FPS</option><option value="60">60 FPS (jika didukung)</option></select>
+                    </div>
+                    <div id="quality-actual" class="text-[10px] text-white/50 text-center">Aktual: menunggu kamera</div>
                 </div>
             </div>
         </div>
@@ -981,6 +1008,7 @@
             cameraMode: 'PHOTO', // 'PHOTO', 'VIDEO', 'CINEMATIC', 'PORTRAIT'
             resolution: '1080p',
             cameraFacing: 'environment',
+            livePhotoEnabled: false,
             fps: 30,
             stabMode: 'EIS', // 'OFF', 'EIS', 'GYRO', 'SUPER'
             lutProfile: 'STANDARD', // 'STANDARD', 'APPLE_LOG', 'AI_VIVID', 'TEAL_ORANGE', 'FUJI_TONE', 'NOIR'
@@ -1011,9 +1039,6 @@
         const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
         const videoEl = document.getElementById('webcam-source');
 
-        let audioContext = null;
-        let analyser = null;
-        let micDataArray = null;
 
         // Lightweight render profile for Android WebView, especially entry-level phones.
         const deviceMemoryGb = Number(navigator.deviceMemory || 0);
@@ -1155,43 +1180,36 @@
         // ====================================================================
         // CAMERA MODES: CINEMATIC, VIDEO, PHOTO, PORTRAIT
         // ====================================================================
-        function selectCameraMode(mode) {
-            if (state.isRecording) {
-                showToast('Hentikan rekaman sebelum mengganti mode');
-                return;
-            }
-            state.cameraMode = mode;
-
-            ['CINEMATIC', 'PHOTO', 'VIDEO', 'PORTRAIT'].forEach(m => {
-                const el = document.getElementById(`mode-${m}`);
-                if (m === mode) {
-                    el.className = 'mode-btn text-[11px] font-bold tracking-wider transition';
-                    el.setAttribute('aria-pressed', 'true');
-                } else {
-                    el.className = 'mode-btn text-[10px] font-bold tracking-wider transition';
-                    el.setAttribute('aria-pressed', 'false');
-                }
-            });
-
-            const inner = document.getElementById('record-inner');
-            const timerPill = document.getElementById('rec-timer-pill');
-            const apertureBtn = document.getElementById('btn-aperture');
-
-            const isVideoType = mode === 'VIDEO' || mode === 'CINEMATIC';
-            inner.className = isVideoType
-                ? 'w-full h-full rounded-full bg-[#FF3B30] transition-all duration-200'
-                : 'w-full h-full rounded-full bg-white transition-all duration-200';
-
-            timerPill.classList.toggle('hidden', !isVideoType);
-            apertureBtn.classList.remove('hidden');
-
-            if (mode === 'CINEMATIC') {
-                showToast('Cinematic Video: AI Rack Focus & Bokeh aktif');
-            } else if (mode === 'PORTRAIT') {
-                showToast('Portrait mode dipilih');
-            }
+        function syncModeFeatureControl() {
+            const button = document.getElementById('pill-stab'); if (!button) return;
+            if (state.cameraMode === 'PHOTO') {
+                button.hidden = false; button.textContent = state.livePhotoEnabled ? 'LIVE ON' : 'LIVE PHOTO';
+                button.style.background = state.livePhotoEnabled ? 'rgba(255,214,10,.92)' : 'rgba(255,255,255,.14)';
+                button.style.color = state.livePhotoEnabled ? '#111' : '#fff'; button.setAttribute('aria-label','Aktifkan atau nonaktifkan Live Photo');
+            } else if (state.cameraMode === 'VIDEO') {
+                button.hidden = false; button.textContent = 'AI EIS'; button.style.background = 'rgba(255,214,10,.92)'; button.style.color = '#111';
+                button.setAttribute('aria-label','Atur stabilisasi video');
+            } else { button.hidden = true; }
         }
-
+        function handleModeFeatureClick() {
+            if (state.cameraMode === 'PHOTO') { state.livePhotoEnabled = !state.livePhotoEnabled; syncModeFeatureControl(); showToast(state.livePhotoEnabled ? 'Live Photo aktif' : 'Live Photo nonaktif'); }
+            else if (state.cameraMode === 'VIDEO') cycleStabilization();
+        }
+        function selectCameraMode(mode) {
+            if (state.isRecording) { showToast('Hentikan rekaman sebelum mengganti mode'); return; }
+            state.cameraMode = mode;
+            ['CINEMATIC','PHOTO','VIDEO','PORTRAIT'].forEach(m => {
+                const el = document.getElementById(`mode-${m}`);
+                if (m === mode) { el.className = 'mode-btn text-[11px] font-bold tracking-wider transition'; el.setAttribute('aria-pressed','true'); }
+                else { el.className = 'mode-btn text-[10px] font-bold tracking-wider transition'; el.setAttribute('aria-pressed','false'); }
+            });
+            const inner = document.getElementById('record-inner'); const timer = document.getElementById('rec-timer-pill');
+            const isVideoType = mode === 'VIDEO' || mode === 'CINEMATIC';
+            inner.className = isVideoType ? 'w-full h-full rounded-full bg-[#FF3B30] transition-all duration-200' : 'w-full h-full rounded-full bg-white transition-all duration-200';
+            timer.classList.toggle('hidden',!isVideoType); document.getElementById('btn-aperture').classList.remove('hidden');
+            syncModeFeatureControl();
+            if (mode === 'CINEMATIC') showToast('Cinematic mode dipilih'); else if (mode === 'PORTRAIT') showToast('Portrait mode dipilih');
+        }
         function triggerShutter() {
             if (state.cameraMode === 'PHOTO' || state.cameraMode === 'PORTRAIT') {
                 const flash = document.getElementById('shutter-flash');
@@ -1550,114 +1568,45 @@
             }
         };
 
-        async function enableRealWebcam(allowMicrophone = true) {
-            updatePermissionScreen('Mengaktifkan Kamera…', 'Menghubungkan ke kamera asli perangkat.', 'Mengaktifkan…');
-
-            // Some Android devices/WebViews can grant camera access but reject
-            // microphone access. Try both first, then fall back to camera-only.
-            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-                const message = 'WebView tidak menyediakan akses kamera. Perbarui Android System WebView/Chrome.';
-                updatePermissionScreen('Akses Kamera Tidak Tersedia', message, 'Coba Lagi');
-                showToast(message);
-                return;
-            }
-
-            const videoConstraints = {
-                facingMode: { ideal: 'environment' },
-                width: { ideal: 640 },
-                height: { ideal: 480 },
-                frameRate: { ideal: 24, max: 30 }
-            };
-
-            let stream = null;
-            let microphoneAvailable = !!allowMicrophone;
-            try {
-                try {
-                    stream = await navigator.mediaDevices.getUserMedia({
-                        video: videoConstraints,
-                        audio: !!allowMicrophone
-                    });
-                } catch (combinedError) {
-                    if (!allowMicrophone) throw combinedError;
-                    console.warn('AiCamera: camera+microphone request failed; retrying camera only.', combinedError);
-                    stream = await navigator.mediaDevices.getUserMedia({
-                        video: videoConstraints,
-                        audio: false
-                    });
-                    microphoneAvailable = false;
-                }
-
-                videoEl.srcObject = stream;
-                const videoTrack = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
-                if (videoTrack && videoTrack.applyConstraints) {
-                    try {
-                        await videoTrack.applyConstraints({ frameRate: { ideal: 24, max: 30 } });
-                    } catch (constraintError) {
-                        console.debug('AiCamera: browser ignored the low-FPS hint.', constraintError);
-                    }
-                }
-                await videoEl.play().catch(() => undefined);
-                state.useRealWebcam = true;
-                await detectUltrawideSupport();
-                document.getElementById('permission-screen').classList.add('hidden');
-                videoEl.style.display = 'block';
-
-                const audioTrack = stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
-                if (audioTrack) {
-                    try {
-                        audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                        const source = audioContext.createMediaStreamSource(stream);
-                        analyser = audioContext.createAnalyser();
-                        analyser.fftSize = 256;
-                        source.connect(analyser);
-                        micDataArray = new Uint8Array(analyser.frequencyBinCount);
-                    } catch (audioError) {
-                        console.warn('AiCamera: microphone meter unavailable.', audioError);
-                        microphoneAvailable = false;
-                    }
-                }
-
-                showToast(microphoneAvailable ? 'Pratinjau kamera siap' : 'Pratinjau kamera siap. Mikrofon tidak aktif.');
-            } catch (err) {
-                console.error('AiCamera camera access failed:', err);
-                const errorName = err && err.name ? err.name : 'UnknownError';
-                let message = 'Kamera gagal dibuka (' + errorName + ').';
-                if (errorName === 'NotAllowedError' || errorName === 'SecurityError') {
-                    message = 'Izin kamera ditolak. Aktifkan izin Kamera di Pengaturan Android > Aplikasi > AiCamera > Izin.';
-                } else if (errorName === 'NotFoundError' || errorName === 'DevicesNotFoundError') {
-                    message = 'Perangkat tidak menemukan kamera yang tersedia.';
-                } else if (errorName === 'NotReadableError' || errorName === 'TrackStartError') {
-                    message = 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi kamera lain lalu coba lagi.';
-                } else if (errorName === 'OverconstrainedError' || errorName === 'ConstraintNotSatisfiedError') {
-                    message = 'Kamera tidak mendukung setelan video yang diminta. Coba lagi.';
-                } else if (errorName === 'TypeError') {
-                    message = 'Akses kamera tidak tersedia. Periksa versi Android System WebView.';
-                }
-                updatePermissionScreen('Kamera Tidak Dapat Diakses', message, 'Coba Lagi');
-                showToast(message);
-            }
+        function getCameraVideoTrack() { const stream=videoEl.srcObject; return stream&&stream.getVideoTracks ? (stream.getVideoTracks()[0]||null) : null; }
+        function updateQualityFromTrack(track) {
+            if(!track||!track.getSettings)return; const s=track.getSettings()||{};
+            if(s.width&&s.height){state.resolution=s.height>=2160?'4K':s.height>=1000?'1080p':s.height>=700?'720p':`${s.height}p`; const el=document.getElementById('quality-resolution'); if(el)el.value=['4K','1080p','720p'].includes(state.resolution)?state.resolution:'720p';}
+            if(s.frameRate){state.fps=Math.round(s.frameRate);const el=document.getElementById('quality-fps');if(el)el.value=String(state.fps);}
+            const summary=document.getElementById('qs-quality-summary');if(summary)summary.textContent=`${state.resolution} • ${state.fps} FPS aktual`;
+            const actual=document.getElementById('quality-actual');if(actual)actual.textContent=`Aktual: ${state.resolution}, ${state.fps} FPS`;
         }
-
-        setInterval(() => {
-            let dbL = -60;
-            let dbR = -60;
-            if (analyser && micDataArray) {
-                analyser.getByteTimeDomainData(micDataArray);
-                let sum = 0;
-                for (let i = 0; i < micDataArray.length; i++) {
-                    const v = (micDataArray[i] - 128) / 128;
-                    sum += v * v;
-                }
-                const rms = Math.sqrt(sum / micDataArray.length);
-                dbL = rms > 0.001 ? Math.max(-60, Math.min(0, 20 * Math.log10(rms))) : -60;
-                dbR = Math.max(-60, dbL - 1.2);
-            }
-            const pctL = Math.min(100, Math.max(8, ((dbL + 60) / 60) * 100));
-            const pctR = Math.min(100, Math.max(8, ((dbR + 60) / 60) * 100));
-            document.getElementById('vu-bar-l').style.height = `${pctL}%`;
-            document.getElementById('vu-bar-r').style.height = `${pctR}%`;
-        }, 160);
-
+        async function openCameraStream(facing,allowMicrophone) {
+            const profiles=[{width:1920,height:1080},{width:1280,height:720},{width:640,height:480}];let last=null;
+            for(const p of profiles){const video={facingMode:{ideal:facing},width:{ideal:p.width},height:{ideal:p.height},frameRate:{ideal:30,max:30}};
+                try{return {stream:await navigator.mediaDevices.getUserMedia({video,audio:!!allowMicrophone}),microphoneAvailable:!!allowMicrophone};}
+                catch(error){last=error;if(allowMicrophone){try{return {stream:await navigator.mediaDevices.getUserMedia({video,audio:false}),microphoneAvailable:false};}catch(e){last=e;}}}
+            } throw last||new Error('Tidak dapat membuka kamera.');
+        }
+        async function enableRealWebcam(allowMicrophone=true) {
+            updatePermissionScreen('Mengaktifkan Kamera…','Menghubungkan ke kamera perangkat dengan kualitas terbaik yang tersedia.','Mengaktifkan…');
+            if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){const msg='WebView tidak menyediakan akses kamera. Perbarui Android System WebView/Chrome.';updatePermissionScreen('Akses Kamera Tidak Tersedia',msg,'Coba Lagi');showToast(msg);return;}
+            try{const result=await openCameraStream('environment',allowMicrophone);videoEl.srcObject=result.stream;state.cameraFacing='environment';await videoEl.play().catch(()=>undefined);state.useRealWebcam=true;
+                document.getElementById('permission-screen').classList.add('hidden');videoEl.style.display='block';videoEl.style.transform='translateZ(0) scale(1)';updateQualityFromTrack(getCameraVideoTrack());
+                await detectUltrawideSupport();applyCurrentLutPreview();syncModeFeatureControl();showToast(result.microphoneAvailable?'Kamera belakang siap':'Kamera siap; audio video tidak aktif.');
+            }catch(error){console.error(error);const name=error&&error.name?error.name:'UnknownError';let msg=`Kamera gagal dibuka (${name}).`;
+                if(name==='NotAllowedError'||name==='SecurityError')msg='Izin kamera ditolak. Aktifkan izin Kamera di Pengaturan Android.';
+                else if(name==='NotFoundError'||name==='DevicesNotFoundError')msg='Kamera perangkat tidak ditemukan.';
+                else if(name==='NotReadableError'||name==='TrackStartError')msg='Kamera sedang dipakai aplikasi lain. Tutup aplikasi kamera lain lalu coba lagi.';
+                updatePermissionScreen('Kamera Tidak Dapat Diakses',msg,'Coba Lagi');showToast(msg);}
+        }
+        async function swapCameraFacing() {
+            if(!state.useRealWebcam||state.isRecording){showToast(state.isRecording?'Hentikan rekaman sebelum mengganti kamera.':'Aktifkan kamera terlebih dahulu.');return;}
+            const next=state.cameraFacing==='environment'?'user':'environment';const button=document.getElementById('btn-camera-swap');if(button)button.disabled=true;
+            const current=videoEl.srcObject;const oldVideo=current&&current.getVideoTracks?current.getVideoTracks():[];const oldAudio=current&&current.getAudioTracks?current.getAudioTracks():[];let replacement=null;
+            try{const s=getCameraVideoTrack()?.getSettings?.()||{};const w=Math.min(1920,s.width||1920),h=Math.min(1080,s.height||1080);const size={width:{ideal:w},height:{ideal:h},frameRate:{ideal:30,max:30}};
+                try{replacement=await navigator.mediaDevices.getUserMedia({video:{...size,facingMode:{exact:next}},audio:false});}catch(error){replacement=await navigator.mediaDevices.getUserMedia({video:{...size,facingMode:{ideal:next}},audio:false});}
+                const track=replacement.getVideoTracks()[0];if(!track)throw new Error('Kamera tujuan tidak tersedia.');videoEl.srcObject=new MediaStream([track,...oldAudio]);await videoEl.play();oldVideo.forEach(t=>t.stop());
+                state.cameraFacing=next;state.zoomFactor=1;videoEl.style.transform=next==='user'?'translateZ(0) scaleX(-1)':'translateZ(0) scale(1)';updateQualityFromTrack(track);
+                if(next==='environment')await detectUltrawideSupport();else{state.ultrawideSupported=false;zoomStops=[1,2,3,5];document.getElementById('zpill-0.5')?.classList.add('hidden');drawZoomArcDial();}
+                applyCurrentLutPreview();showToast(next==='user'?'Kamera depan aktif':'Kamera belakang aktif');
+            }catch(error){if(replacement)replacement.getTracks().forEach(t=>t.stop());console.warn(error);showToast('Kamera tidak dapat diganti pada perangkat ini.');}finally{if(button)button.disabled=false;}
+        }
         setInterval(() => {
             if (state.isRecording) {
                 state.recSeconds++;
@@ -1668,66 +1617,22 @@
             }
         }, 1000);
 
-        function cycleResolution() {
-            state.resolution = state.resolution === '4K' ? '1080p' : '4K';
-            document.getElementById('pill-res').textContent = state.resolution;
+        async function applyCameraResolution(value) {
+            const track=getCameraVideoTrack();if(!track||!track.applyConstraints){showToast('Kamera belum aktif.');return;}
+            const choices={'4K':{width:3840,height:2160},'1080p':{width:1920,height:1080},'720p':{width:1280,height:720}};const requested=choices[value];if(!requested)return;
+            try{await track.applyConstraints({width:{ideal:requested.width},height:{ideal:requested.height}});updateQualityFromTrack(track);showToast('Resolusi aktual: '+state.resolution);}
+            catch(error){updateQualityFromTrack(track);showToast(value+' tidak didukung; memakai '+state.resolution+'.');const el=document.getElementById('quality-resolution');if(el)el.value=state.resolution;}
         }
-
-        function cycleFps() {
-            const list = [24, 30, 60];
-            const next = list[(list.indexOf(state.fps) + 1) % list.length];
-            state.fps = next;
-            document.getElementById('pill-fps').textContent = `${next}`;
-            if (!state.isAutoShutter) {
-                state.shutterDenom = next * 2;
-                loadAppTheme();
-
-        (function initCameraModeSwipe() {
-            const selector = document.getElementById('camera-mode-selector');
-            if (!selector) return;
-            let pointerDown = false;
-            let startX = 0;
-            let startScroll = 0;
-            let moved = false;
-            let ignoreClickUntil = 0;
-
-            selector.addEventListener('pointerdown', event => {
-                if (event.pointerType !== 'mouse') return;
-                pointerDown = true;
-                moved = false;
-                startX = event.clientX;
-                startScroll = selector.scrollLeft;
-            });
-            window.addEventListener('pointermove', event => {
-                if (!pointerDown) return;
-                const delta = event.clientX - startX;
-                if (Math.abs(delta) > 5) {
-                    moved = true;
-                    selector.classList.add('dragging');
-                    selector.scrollLeft = startScroll - delta;
-                }
-            });
-            const endDrag = () => {
-                if (!pointerDown) return;
-                pointerDown = false;
-                selector.classList.remove('dragging');
-                if (moved) ignoreClickUntil = Date.now() + 220;
-            };
-            window.addEventListener('pointerup', endDrag);
-            window.addEventListener('pointercancel', endDrag);
-            selector.addEventListener('click', event => {
-                if (Date.now() < ignoreClickUntil) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    ignoreClickUntil = 0;
-                }
-            }, true);
-        })();
-
-        updateProBarLabels();
-            }
+        async function applyCameraFps(value) {
+            const next=Number(value),track=getCameraVideoTrack();if(![24,30,60].includes(next))return;if(!track||!track.applyConstraints){showToast('Kamera belum aktif.');return;}
+            try{await track.applyConstraints({frameRate:{ideal:next,max:next}});if(!state.isAutoShutter)state.shutterDenom=next*2;updateQualityFromTrack(track);showToast('FPS aktual: '+state.fps);}
+            catch(error){updateQualityFromTrack(track);showToast(next+' FPS tidak didukung; memakai '+state.fps+'.');const el=document.getElementById('quality-fps');if(el)el.value=String(state.fps);}
         }
-
+        (function initCameraModeSwipe(){const selector=document.getElementById('camera-mode-selector');if(!selector)return;let down=false,startX=0,startScroll=0,moved=false,ignoreUntil=0;
+            selector.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;down=true;moved=false;startX=e.clientX;startScroll=selector.scrollLeft;});
+            window.addEventListener('pointermove',e=>{if(!down)return;const d=e.clientX-startX;if(Math.abs(d)>5){moved=true;selector.classList.add('dragging');selector.scrollLeft=startScroll-d;}});
+            const end=()=>{if(!down)return;down=false;selector.classList.remove('dragging');if(moved)ignoreUntil=Date.now()+220;};
+            window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);selector.addEventListener('click',e=>{if(Date.now()<ignoreUntil){e.preventDefault();e.stopPropagation();ignoreUntil=0;}},true);})();
         function toggleProControls() {
             const proBar = document.getElementById('pro-parameter-bar');
             const show = proBar.classList.contains('hidden');
@@ -2004,6 +1909,12 @@
             setAppTheme(saved);
         }
 
+        function showQuickQualityPanel(){
+            const grid=document.getElementById('quick-settings-grid'),theme=document.getElementById('quick-theme-panel'),quality=document.getElementById('quick-quality-panel');
+            if(grid)grid.hidden=true;if(theme)theme.hidden=true;if(quality)quality.hidden=false;
+            const track=getCameraVideoTrack();if(track)updateQualityFromTrack(track);
+            const r=document.getElementById('quality-resolution'),f=document.getElementById('quality-fps');if(r)r.value=state.resolution;if(f)f.value=String(state.fps);
+        }
         function showQuickThemePanel() {
             const grid = document.getElementById('quick-settings-grid');
             const panel = document.getElementById('quick-theme-panel');
@@ -2012,13 +1923,10 @@
             setAppTheme(document.getElementById('camera-viewport').dataset.theme || 'standard');
         }
 
-        function backToQuickSettingsGrid() {
-            const grid = document.getElementById('quick-settings-grid');
-            const panel = document.getElementById('quick-theme-panel');
-            if (panel) panel.hidden = true;
-            if (grid) grid.hidden = false;
+        function backToQuickSettingsGrid(){
+            const grid=document.getElementById('quick-settings-grid'),theme=document.getElementById('quick-theme-panel'),quality=document.getElementById('quick-quality-panel');
+            if(theme)theme.hidden=true;if(quality)quality.hidden=true;if(grid)grid.hidden=false;
         }
-
         function toggleQuickSettings() {
             const modal = document.getElementById('quick-settings-modal');
             const opening = modal.classList.contains('hidden');
@@ -2214,6 +2122,7 @@
             toastTimeout = setTimeout(() => toast.classList.add('hidden'), 2400);
         }
 
+        syncModeFeatureControl();
         updateProBarLabels();
         updateGalleryThumbnail();
         loadSavedPhotos();
