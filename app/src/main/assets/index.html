@@ -371,6 +371,96 @@
             #btn-quick-grid { width: 46px; height: 46px; }
         }
 
+    
+        /* AiCamera theme presets - controlled from the four-dot quick settings panel */
+        #camera-viewport[data-theme="liquid-glass"] .ios-glass,
+        #camera-viewport[data-theme="liquid-glass"] .ios-glass-dark {
+            background: rgba(224, 236, 255, .13) !important;
+            -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+            backdrop-filter: blur(24px) saturate(190%) !important;
+            border: 1px solid rgba(255,255,255,.28) !important;
+            box-shadow: 0 8px 32px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.24) !important;
+        }
+        #camera-viewport[data-theme="liquid-glass"] #quick-settings-modal > div,
+        #camera-viewport[data-theme="liquid-glass"] #lut-drawer,
+        #camera-viewport[data-theme="liquid-glass"] #ios-wheel-drawer {
+            background: rgba(226,236,252,.16) !important;
+            border: 1px solid rgba(255,255,255,.32) !important;
+            -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+            backdrop-filter: blur(28px) saturate(190%) !important;
+            box-shadow: 0 16px 48px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.28) !important;
+        }
+        #camera-viewport[data-theme="midnight-pro"] .ios-glass,
+        #camera-viewport[data-theme="midnight-pro"] .ios-glass-dark {
+            background: rgba(7, 17, 34, .91) !important;
+            border: 1px solid rgba(77, 168, 255, .34) !important;
+            box-shadow: 0 8px 26px rgba(0,0,0,.4), 0 0 16px rgba(38,140,255,.08) !important;
+            -webkit-backdrop-filter: blur(12px) !important;
+            backdrop-filter: blur(12px) !important;
+        }
+        #camera-viewport[data-theme="midnight-pro"] #quick-settings-modal > div,
+        #camera-viewport[data-theme="midnight-pro"] #lut-drawer,
+        #camera-viewport[data-theme="midnight-pro"] #ios-wheel-drawer {
+            background: rgba(5, 13, 27, .97) !important;
+            border: 1px solid rgba(77,168,255,.38) !important;
+        }
+        #camera-viewport[data-theme="warm-film"] .ios-glass,
+        #camera-viewport[data-theme="warm-film"] .ios-glass-dark {
+            background: rgba(43, 29, 22, .91) !important;
+            border: 1px solid rgba(211, 157, 104, .36) !important;
+            box-shadow: 0 8px 28px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,220,180,.08) !important;
+            -webkit-backdrop-filter: blur(12px) sepia(18%) !important;
+            backdrop-filter: blur(12px) sepia(18%) !important;
+        }
+        #camera-viewport[data-theme="warm-film"] #quick-settings-modal > div,
+        #camera-viewport[data-theme="warm-film"] #lut-drawer,
+        #camera-viewport[data-theme="warm-film"] #ios-wheel-drawer {
+            background: rgba(35, 23, 18, .97) !important;
+            border: 1px solid rgba(211,157,104,.42) !important;
+        }
+        #camera-viewport[data-theme="matte-black"] .ios-glass,
+        #camera-viewport[data-theme="matte-black"] .ios-glass-dark {
+            background: rgba(8, 8, 9, .97) !important;
+            border: 1px solid rgba(220,220,225,.23) !important;
+            box-shadow: 0 7px 20px rgba(0,0,0,.42) !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        #camera-viewport[data-theme="matte-black"] #quick-settings-modal > div,
+        #camera-viewport[data-theme="matte-black"] #lut-drawer,
+        #camera-viewport[data-theme="matte-black"] #ios-wheel-drawer {
+            background: rgba(5,5,6,.99) !important;
+            border: 1px solid rgba(255,255,255,.2) !important;
+        }
+        #quick-theme-panel .theme-option {
+            min-height: 66px;
+            border: 1px solid rgba(255,255,255,.16);
+            background: rgba(255,255,255,.055);
+            border-radius: 17px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 10px;
+            text-align: left;
+            color: white;
+            transition: transform .16s ease, border-color .16s ease, background .16s ease;
+        }
+        #quick-theme-panel .theme-option[aria-pressed="true"] {
+            border-color: #FFD60A;
+            background: rgba(255,214,10,.13);
+            box-shadow: 0 0 0 1px rgba(255,214,10,.18);
+        }
+        #quick-theme-panel .theme-swatch {
+            width: 29px; height: 29px; border-radius: 50%; flex: 0 0 auto;
+            border: 1px solid rgba(255,255,255,.35);
+        }
+        #quick-theme-panel .theme-option:active { transform: scale(.97); }
+        #camera-viewport[data-theme="liquid-glass"] #quick-theme-panel .theme-option { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.24); }
+        #camera-viewport[data-theme="midnight-pro"] #quick-theme-panel .theme-option { background: rgba(12,29,51,.88); border-color: rgba(77,168,255,.3); }
+        #camera-viewport[data-theme="warm-film"] #quick-theme-panel .theme-option { background: rgba(54,35,25,.9); border-color: rgba(211,157,104,.28); }
+        #camera-viewport[data-theme="matte-black"] #quick-theme-panel .theme-option { background: rgba(5,5,6,.98); border-color: rgba(255,255,255,.18); }
+        #quick-settings-grid[hidden], #quick-theme-panel[hidden] { display: none !important; }
+
     </style>
 </head>
 <body class="w-screen h-screen flex items-center justify-center bg-black">
@@ -572,7 +662,7 @@
         <!-- 7. CONTROL CENTER QUICK SETTINGS GRID (Muncul saat tombol 4-titik diklik, seperti detik 00:08) -->
         <div id="quick-settings-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-black/35" onclick="closeQuickSettings(event)">
             <div class="ios-glass-dark rounded-[34px] p-5 w-[310px] shadow-2xl border border-white/15" onclick="event.stopPropagation()">
-                <div class="grid grid-cols-3 gap-y-4 gap-x-3 text-center">
+                <div id="quick-settings-grid" class="grid grid-cols-3 gap-y-4 gap-x-3 text-center">
                     
                     <!-- Row 1 -->
                     <button onclick="toggleQuickItem('flash')" class="flex flex-col items-center gap-1.5 group">
@@ -638,6 +728,48 @@
                         <span class="text-[9px] font-bold tracking-wider text-white/75">ABOUT</span>
                     </button>
 
+
+                    <!-- Row 5: Theme selector -->
+                    <button onclick="showQuickThemePanel()" class="col-span-3 flex items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/5 py-3 px-4 group">
+                        <div id="qs-theme" class="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-[#FFD60A] border border-white/20">STD</div>
+                        <div class="text-left">
+                            <div class="text-[10px] font-bold tracking-wider text-white/85">TEMA TAMPILAN</div>
+                            <div id="qs-theme-name" class="text-[11px] text-white/55 mt-0.5">Standard • Ubah tampilan kamera</div>
+                        </div>
+                        <span class="ml-auto text-white/50 text-lg">›</span>
+                    </button>
+
+                </div>
+                <div id="quick-theme-panel" hidden class="mt-1">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <div class="text-white text-sm font-bold">Tema Tampilan</div>
+                            <div class="text-white/50 text-[10px] mt-0.5">Pilih gaya antarmuka kamera</div>
+                        </div>
+                        <button onclick="backToQuickSettingsGrid()" class="rounded-full px-3 py-2 text-[10px] font-bold text-white/80 bg-white/10 border border-white/10">Kembali</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" class="theme-option" data-theme-choice="standard" onclick="setAppTheme('standard')">
+                            <span class="theme-swatch" style="background:linear-gradient(145deg,#111 50%,#FFD60A 50%)"></span>
+                            <span><span class="block text-[11px] font-bold">Standard</span><span class="block text-[9px] opacity-60 mt-0.5">Tampilan asli</span></span>
+                        </button>
+                        <button type="button" class="theme-option" data-theme-choice="liquid-glass" onclick="setAppTheme('liquid-glass')">
+                            <span class="theme-swatch" style="background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(130,180,255,.35))"></span>
+                            <span><span class="block text-[11px] font-bold">Liquid Glass</span><span class="block text-[9px] opacity-60 mt-0.5">Kaca transparan</span></span>
+                        </button>
+                        <button type="button" class="theme-option" data-theme-choice="midnight-pro" onclick="setAppTheme('midnight-pro')">
+                            <span class="theme-swatch" style="background:linear-gradient(145deg,#06152b,#2779cf)"></span>
+                            <span><span class="block text-[11px] font-bold">Midnight Pro</span><span class="block text-[9px] opacity-60 mt-0.5">Biru gelap</span></span>
+                        </button>
+                        <button type="button" class="theme-option" data-theme-choice="warm-film" onclick="setAppTheme('warm-film')">
+                            <span class="theme-swatch" style="background:linear-gradient(145deg,#2b1d16,#d39d68)"></span>
+                            <span><span class="block text-[11px] font-bold">Warm Film</span><span class="block text-[9px] opacity-60 mt-0.5">Hangat analog</span></span>
+                        </button>
+                        <button type="button" class="theme-option col-span-2" data-theme-choice="matte-black" onclick="setAppTheme('matte-black')">
+                            <span class="theme-swatch" style="background:linear-gradient(145deg,#050506,#555)"></span>
+                            <span><span class="block text-[11px] font-bold">Matte Black</span><span class="block text-[9px] opacity-60 mt-0.5">Hitam solid minimalis</span></span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1448,7 +1580,8 @@
             document.getElementById('pill-fps').textContent = `${next}`;
             if (!state.isAutoShutter) {
                 state.shutterDenom = next * 2;
-                updateProBarLabels();
+                loadAppTheme();
+        updateProBarLabels();
             }
         }
 
@@ -1662,6 +1795,53 @@
             timer: 0,
             watermark: false
         };
+
+        const APP_THEME_OPTIONS = {
+            standard: { label: 'Standard', short: 'STD' },
+            'liquid-glass': { label: 'Liquid Glass', short: 'GLASS' },
+            'midnight-pro': { label: 'Midnight Pro', short: 'PRO' },
+            'warm-film': { label: 'Warm Film', short: 'WARM' },
+            'matte-black': { label: 'Matte Black', short: 'BLACK' }
+        };
+
+        function setAppTheme(themeName) {
+            const safeTheme = Object.prototype.hasOwnProperty.call(APP_THEME_OPTIONS, themeName) ? themeName : 'standard';
+            const viewport = document.getElementById('camera-viewport');
+            if (!viewport) return;
+            viewport.dataset.theme = safeTheme;
+            try { localStorage.setItem('aicamera_theme_v1', safeTheme); } catch (error) {}
+            const optionButtons = document.querySelectorAll('#quick-theme-panel [data-theme-choice]');
+            optionButtons.forEach(button => {
+                button.setAttribute('aria-pressed', button.dataset.themeChoice === safeTheme ? 'true' : 'false');
+            });
+            const info = APP_THEME_OPTIONS[safeTheme];
+            const badge = document.getElementById('qs-theme');
+            const name = document.getElementById('qs-theme-name');
+            if (badge) badge.textContent = info.short;
+            if (name) name.textContent = info.label + ' • Aktif';
+            showToast('Tema tampilan: ' + info.label);
+        }
+
+        function loadAppTheme() {
+            let saved = 'standard';
+            try { saved = localStorage.getItem('aicamera_theme_v1') || 'standard'; } catch (error) {}
+            setAppTheme(saved);
+        }
+
+        function showQuickThemePanel() {
+            const grid = document.getElementById('quick-settings-grid');
+            const panel = document.getElementById('quick-theme-panel');
+            if (grid) grid.hidden = true;
+            if (panel) panel.hidden = false;
+            setAppTheme(document.getElementById('camera-viewport').dataset.theme || 'standard');
+        }
+
+        function backToQuickSettingsGrid() {
+            const grid = document.getElementById('quick-settings-grid');
+            const panel = document.getElementById('quick-theme-panel');
+            if (panel) panel.hidden = true;
+            if (grid) grid.hidden = false;
+        }
 
         function toggleQuickSettings() {
             const modal = document.getElementById('quick-settings-modal');
