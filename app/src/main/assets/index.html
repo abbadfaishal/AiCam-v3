@@ -522,8 +522,8 @@
             opacity: .84;
             white-space: nowrap;
         }
-        #camera-mode-selector .mode-btn:not([id="mode-VIDEO"]) { color: rgba(255,255,255,.68) !important; }
-        #camera-mode-selector .mode-btn[id="mode-VIDEO"] { color: #fff !important; }
+        #camera-mode-selector .mode-btn { color: rgba(255,255,255,.72) !important; }
+        #camera-mode-selector .mode-btn[aria-pressed="true"] { color: #FFD60A !important; opacity: 1; }
         #camera-mode-selector .mode-btn:focus-visible { outline:1px solid rgba(255,255,255,.8); outline-offset:2px; }
         #pro-parameter-bar {
             font-variant-numeric: tabular-nums;
@@ -674,12 +674,12 @@
                 <button onclick="openDial('APERTURE')" id="btn-aperture" class="rounded-full px-2 py-1 text-[10px] font-bold text-white transition whitespace-nowrap">
                     ƒ 2.0
                 </button>
-                <button onclick="toggleProControls()" id="btn-pro-mode" class="rounded-full w-7 h-7 flex items-center justify-center text-white font-bold text-xs border border-white/25 transition" aria-label="Tampilkan ISO, shutter, white balance, dan fokus">⌃</button>
+                <button onclick="toggleProControls()" id="btn-pro-mode" class="rounded-full w-7 h-7 flex items-center justify-center text-white font-bold text-xs border border-white/25 transition" aria-label="Tampilkan ISO, shutter, white balance, dan fokus">⌄</button>
             </div>
         </div>
 
         <!-- 4A. FLOATING PRO PARAMETER BAR (S • ISO • WB • MF) -->
-        <div id="pro-parameter-bar" class="absolute top-16 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 ios-glass-dark rounded-full p-1 shadow-2xl transition-all duration-300">
+        <div id="pro-parameter-bar" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 ios-glass-dark rounded-full p-1 shadow-2xl transition-all duration-300">
             <button onclick="openDial('SHUTTER')" id="tab-SHUTTER" class="pro-tab px-3 py-1 rounded-full text-[11px] font-semibold tabular-nums text-white/90 hover:bg-white/10 transition">
                 <span class="text-white/50 mr-1">S</span><span id="val-shutter">1/48</span>
             </button>
@@ -866,16 +866,16 @@
 
             <!-- iPhone Vertical Mode Selector (CINEMATIC / VIDEO / PHOTO / PORTRAIT) -->
             <div id="camera-mode-selector" class="flex flex-col items-end gap-2.5 pr-1">
-                <button onclick="selectCameraMode('CINEMATIC')" id="mode-CINEMATIC" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
+                <button onclick="selectCameraMode('CINEMATIC')" id="mode-CINEMATIC" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
                     CINEMATIC
                 </button>
-                <button onclick="selectCameraMode('VIDEO')" id="mode-VIDEO" class="mode-btn text-[11px] font-bold tracking-wider text-[#FFD60A] transition">
+                <button onclick="selectCameraMode('VIDEO')" id="mode-VIDEO" aria-pressed="true" class="mode-btn text-[11px] font-bold tracking-wider text-[#FFD60A] transition">
                     VIDEO
                 </button>
-                <button onclick="selectCameraMode('PHOTO')" id="mode-PHOTO" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
+                <button onclick="selectCameraMode('PHOTO')" id="mode-PHOTO" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
                     PHOTO
                 </button>
-                <button onclick="selectCameraMode('PORTRAIT')" id="mode-PORTRAIT" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
+                <button onclick="selectCameraMode('PORTRAIT')" id="mode-PORTRAIT" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition">
                     PORTRAIT
                 </button>
             </div>
@@ -984,7 +984,7 @@
             ultrawideSupported: false,
             isRecording: false,
             recSeconds: 0,
-            proBarVisible: true,
+            proBarVisible: false,
             lutBarVisible: false,
             activeDial: null,
             useRealWebcam: false
@@ -1148,9 +1148,11 @@
             ['CINEMATIC', 'VIDEO', 'PHOTO', 'PORTRAIT'].forEach(m => {
                 const el = document.getElementById(`mode-${m}`);
                 if (m === mode) {
-                    el.className = 'mode-btn text-[11px] font-bold tracking-wider text-[#FFD60A] transition';
+                    el.className = 'mode-btn text-[11px] font-bold tracking-wider transition';
+                    el.setAttribute('aria-pressed', 'true');
                 } else {
-                    el.className = 'mode-btn text-[10px] font-bold tracking-wider text-white/50 hover:text-white transition';
+                    el.className = 'mode-btn text-[10px] font-bold tracking-wider transition';
+                    el.setAttribute('aria-pressed', 'false');
                 }
             });
 
@@ -1458,12 +1460,11 @@
             state.lutBarVisible = !state.lutBarVisible;
             const lutDrawer = document.getElementById('lut-drawer');
             const proBar = document.getElementById('pro-parameter-bar');
-
             lutDrawer.classList.toggle('hidden', !state.lutBarVisible);
             if (state.lutBarVisible) {
+                state.proBarVisible = false;
                 proBar.classList.add('hidden');
-            } else if (state.proBarVisible) {
-                proBar.classList.remove('hidden');
+                document.getElementById('btn-pro-mode').textContent = '⌄';
             }
         }
 
@@ -1711,12 +1712,14 @@
         }
 
         function toggleProControls() {
-            state.proBarVisible = !state.proBarVisible;
+            const proBar = document.getElementById('pro-parameter-bar');
+            const show = proBar.classList.contains('hidden');
+            state.proBarVisible = show;
             state.lutBarVisible = false;
             document.getElementById('lut-drawer').classList.add('hidden');
-            document.getElementById('pro-parameter-bar').classList.toggle('hidden', !state.proBarVisible);
-            document.getElementById('btn-pro-mode').textContent = state.proBarVisible ? '⌃' : '⌄';
-            if (!state.proBarVisible) closeDial();
+            proBar.classList.toggle('hidden', !show);
+            document.getElementById('btn-pro-mode').textContent = show ? '⌃' : '⌄';
+            if (!show) closeDial();
         }
 
         // ====================================================================
