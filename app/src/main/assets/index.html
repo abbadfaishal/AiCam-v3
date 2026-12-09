@@ -577,7 +577,35 @@
             #zoom-arc-container { height: 94px; }
         }
 
-    </style>
+    
+        /* Compact top stack: AiCamera + 4K/30 + camera controls together; timecode below. */
+        #top-toolbar {
+            display: flex !important; flex-direction: column !important;
+            align-items: flex-start !important; justify-content: flex-start !important;
+            gap: 5px !important; left: 12px !important; right: auto !important;
+            max-width: calc(100vw - 24px);
+        }
+        #top-toolbar-main {
+            display: flex; align-items: center; gap: 6px;
+            max-width: calc(100vw - 24px); overflow-x: auto; overflow-y: hidden;
+            white-space: nowrap; scrollbar-width: none; touch-action: pan-x;
+        }
+        #top-toolbar-main::-webkit-scrollbar { display: none; }
+        #camera-brand-pill, #toolbar-camera-controls { flex: 0 0 auto; }
+        #rec-timer-pill {
+            align-self: flex-start !important; justify-self: auto !important;
+            min-width: 82px; margin-left: 5px; justify-content: center;
+        }
+        @media (max-width: 700px), (pointer: coarse) {
+            #top-toolbar { top: calc(env(safe-area-inset-top) + 10px) !important; }
+            #top-toolbar-main { max-width: calc(100vw - 24px); gap: 5px; }
+            #camera-brand-pill { padding-left: 9px; padding-right: 9px; gap: 5px; }
+            #toolbar-camera-controls { gap: 4px; padding-left: 7px; padding-right: 7px; }
+            #toolbar-camera-controls #btn-lut { max-width: 82px; overflow: hidden; text-overflow: ellipsis; }
+            #toolbar-camera-controls button { min-height: 32px; }
+            #pro-parameter-bar, #lut-drawer { top: calc(env(safe-area-inset-top) + 92px) !important; }
+        }
+</style>
 </head>
 <body class="w-screen h-screen flex items-center justify-center bg-black">
 
@@ -647,34 +675,28 @@
             <div class="absolute right-0 top-1/2 -translate-y-1/2 h-[1px] w-1.5 bg-[#FFD60A]"></div>
         </div>
 
-        <!-- 3. TOP FLOATING PILLS -->
-        <div id="top-toolbar" class="absolute top-4 inset-x-5 z-20 flex items-center justify-between pointer-events-none">
-            <div class="pointer-events-auto flex items-center gap-1.5 ios-glass rounded-full px-3.5 py-1.5 shadow-lg">
-                <img src="aicamera-logo.webp" alt="" class="w-5 h-5 rounded-full object-contain bg-white" />
-                <span class="text-xs font-bold tracking-tight text-[#FFD60A]">AiCamera</span>
-                <span class="text-white/25 text-xs">•</span>
-                <button onclick="cycleResolution()" id="pill-res" class="text-xs font-semibold text-white hover:text-[#FFD60A] transition">4K</button>
-                <span class="text-white/25 text-xs">•</span>
-                <button onclick="cycleFps()" id="pill-fps" class="tabular-nums text-xs font-semibold text-white hover:text-[#FFD60A] transition">24</button>
+        <!-- 3. TOP FLOATING PILLS: camera identity + controls on one row, timecode below -->
+        <div id="top-toolbar" class="absolute top-4 left-5 z-20 flex flex-col items-start gap-1.5 pointer-events-none">
+            <div id="top-toolbar-main" class="pointer-events-none flex items-center gap-1.5 max-w-full">
+                <div id="camera-brand-pill" class="pointer-events-auto flex items-center gap-1.5 ios-glass rounded-full px-3.5 py-1.5 shadow-lg whitespace-nowrap">
+                    <img src="aicamera-logo.webp" alt="" class="w-5 h-5 rounded-full object-contain bg-white" />
+                    <span class="text-xs font-bold tracking-tight text-[#FFD60A]">AiCamera</span>
+                    <span class="text-white/25 text-xs">•</span>
+                    <button onclick="cycleResolution()" id="pill-res" class="text-xs font-semibold text-white hover:text-[#FFD60A] transition">4K</button>
+                    <span class="text-white/25 text-xs">•</span>
+                    <button onclick="cycleFps()" id="pill-fps" class="tabular-nums text-xs font-semibold text-white hover:text-[#FFD60A] transition">30</button>
+                </div>
+                <div id="toolbar-camera-controls" class="pointer-events-auto flex items-center gap-1.5 ios-glass rounded-full px-2 py-1.5 shadow-lg whitespace-nowrap">
+                    <button onclick="cycleStabilization()" id="pill-stab" class="flex items-center text-[10px] font-bold tracking-wider px-2 py-1 rounded-full bg-[#FFD60A] text-black transition"><span>AI EIS</span></button>
+                    <span class="text-white/20 text-xs">•</span>
+                    <button onclick="toggleLutBar()" id="btn-lut" class="rounded-full px-2 py-1 text-[10px] font-semibold text-white/95 transition whitespace-nowrap">LUT: <span id="active-lut-name">Standard</span></button>
+                    <button onclick="openDial('APERTURE')" id="btn-aperture" class="rounded-full px-2 py-1 text-[10px] font-bold text-white transition whitespace-nowrap">ƒ 2.0</button>
+                    <button onclick="toggleProControls()" id="btn-pro-mode" class="rounded-full w-7 h-7 flex items-center justify-center text-white font-bold text-xs border border-white/25 transition" aria-label="Tampilkan ISO, shutter, white balance, dan fokus">⌄</button>
+                </div>
             </div>
-
-            <div id="rec-timer-pill" class="pointer-events-auto ios-glass rounded-full px-4 py-1.5 flex items-center gap-2 shadow-lg transition-all duration-300">
+            <div id="rec-timer-pill" class="pointer-events-auto ios-glass rounded-full px-4 py-1.5 flex items-center gap-2 shadow-lg transition-all duration-300 self-start ml-1">
                 <span id="rec-dot" class="w-2 h-2 rounded-full bg-red-500 hidden"></span>
                 <span id="hud-timecode" class="tabular-nums text-xs font-semibold tracking-wider text-white">00:00:00</span>
-            </div>
-
-            <div id="toolbar-camera-controls" class="pointer-events-auto flex items-center gap-1.5 ios-glass rounded-full px-2 py-1.5 shadow-lg">
-                <button onclick="cycleStabilization()" id="pill-stab" class="flex items-center text-[10px] font-bold tracking-wider px-2 py-1 rounded-full bg-[#FFD60A] text-black transition">
-                    <span>AI EIS</span>
-                </button>
-                <span class="text-white/20 text-xs">•</span>
-                <button onclick="toggleLutBar()" id="btn-lut" class="rounded-full px-2 py-1 text-[10px] font-semibold text-white/95 transition whitespace-nowrap">
-                    LUT: <span id="active-lut-name">Standard</span>
-                </button>
-                <button onclick="openDial('APERTURE')" id="btn-aperture" class="rounded-full px-2 py-1 text-[10px] font-bold text-white transition whitespace-nowrap">
-                    ƒ 2.0
-                </button>
-                <button onclick="toggleProControls()" id="btn-pro-mode" class="rounded-full w-7 h-7 flex items-center justify-center text-white font-bold text-xs border border-white/25 transition" aria-label="Tampilkan ISO, shutter, white balance, dan fokus">⌄</button>
             </div>
         </div>
 
@@ -1790,7 +1812,7 @@
             arcContainer.classList.remove('hidden');
             drawZoomArcDial();
             clearTimeout(zoomArcHideTimeout);
-            zoomArcHideTimeout = setTimeout(() => arcContainer.classList.add('hidden'), 2200);
+            zoomArcHideTimeout = setTimeout(() => arcContainer.classList.add('hidden'), 1500);
         }
 
         async function setSmoothZoom(newZoom) {
