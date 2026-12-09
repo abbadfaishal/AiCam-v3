@@ -812,7 +812,7 @@
                         <span class="text-[9px] font-bold tracking-wider text-white/75">FLASH</span>
                     </button>
 
-                    <button onclick="cycleStabilization(); syncQuickGrid()" class="flex flex-col items-center gap-1.5 group">
+                    <button id="qs-stab-tile" onclick="cycleStabilization(); syncQuickGrid()" class="flex flex-col items-center gap-1.5 group">
                         <div id="qs-stab" class="w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition">EIS</div>
                         <span class="text-[9px] font-bold tracking-wider text-white/75">AI STAB</span>
                     </button>
@@ -907,7 +907,6 @@
                             <span class="min-w-0"><span class="block text-[12px] font-bold text-white">Matte Black</span><span class="block text-[10px] text-white/55 mt-1">Hitam solid minimalis</span></span>
                         </button>
                     </div>
-                </div>
                 </div>
                 <div id="quick-quality-panel" hidden class="mt-1">
                     <div class="flex items-center justify-between mb-4">
@@ -1158,13 +1157,13 @@
         function syncModeFeatureControl() {
             const button = document.getElementById('pill-stab'); if (!button) return;
             if (state.cameraMode === 'PHOTO') {
-                button.hidden = false; button.textContent = state.livePhotoEnabled ? 'LIVE ON' : 'LIVE PHOTO';
+                button.classList.remove('hidden'); button.hidden = false; button.textContent = state.livePhotoEnabled ? 'LIVE ON' : 'LIVE PHOTO';
                 button.style.background = state.livePhotoEnabled ? 'rgba(255,214,10,.92)' : 'rgba(255,255,255,.14)';
                 button.style.color = state.livePhotoEnabled ? '#111' : '#fff'; button.setAttribute('aria-label','Aktifkan atau nonaktifkan Live Photo');
             } else if (state.cameraMode === 'VIDEO') {
-                button.hidden = false; button.textContent = 'AI EIS'; button.style.background = 'rgba(255,214,10,.92)'; button.style.color = '#111';
+                button.classList.remove('hidden'); button.hidden = false; button.textContent = 'AI EIS'; button.style.background = 'rgba(255,214,10,.92)'; button.style.color = '#111';
                 button.setAttribute('aria-label','Atur stabilisasi video');
-            } else { button.hidden = true; }
+            } else { button.hidden = true; button.classList.add('hidden'); }
         }
         function handleModeFeatureClick() {
             if (state.cameraMode === 'PHOTO') { state.livePhotoEnabled = !state.livePhotoEnabled; syncModeFeatureControl(); showToast(state.livePhotoEnabled ? 'Live Photo aktif' : 'Live Photo nonaktif'); }
@@ -1183,6 +1182,7 @@
             inner.className = isVideoType ? 'w-full h-full rounded-full bg-[#FF3B30] transition-all duration-200' : 'w-full h-full rounded-full bg-white transition-all duration-200';
             timer.classList.toggle('hidden',!isVideoType); document.getElementById('btn-aperture').classList.remove('hidden');
             syncModeFeatureControl();
+            syncQuickGrid();
             if (mode === 'CINEMATIC') showToast('Cinematic mode dipilih'); else if (mode === 'PORTRAIT') showToast('Portrait mode dipilih');
         }
         function triggerShutter() {
@@ -1388,6 +1388,7 @@
 
         function closePhotoGallery() {
             document.getElementById('photo-gallery-overlay').classList.add('hidden');
+            const player=document.getElementById('gallery-live-video');if(player)player.pause();
         }
 
         function renderPhotoGallery() {
@@ -1954,15 +1955,12 @@
         }
 
         function syncQuickGrid() {
-            const stabEl = document.getElementById('qs-stab');
-            stabEl.textContent = state.stabMode;
-            stabEl.className = state.stabMode === 'OFF'
-                ? 'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition'
-                : 'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition';
-
-            document.getElementById('qs-bokeh').textContent = `ƒ/${state.apertureFStop.toFixed(1)}`;
+            const stabEl=document.getElementById('qs-stab');
+            const stabTile=document.getElementById('qs-stab-tile');
+            if(stabTile)stabTile.hidden=state.cameraMode!=='VIDEO';
+            if(stabEl){stabEl.textContent=state.stabMode;stabEl.className=state.stabMode==='OFF'?'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition':'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition';}
+            const bokeh=document.getElementById('qs-bokeh');if(bokeh)bokeh.textContent=`ƒ/${state.apertureFStop.toFixed(1)}`;
         }
-
         function toggleQuickItem(key) {
             quickState[key] = !quickState[key];
             const el = document.getElementById(`qs-${key}`);
