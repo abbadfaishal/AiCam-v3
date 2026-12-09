@@ -972,6 +972,7 @@
             </div>
             <div class="flex-1 min-h-0 flex items-center justify-center px-2" onclick="event.stopPropagation()">
                 <img id="gallery-main-image" class="max-w-full max-h-full object-contain rounded-lg" alt="Hasil foto AiCamera">
+                <video id="gallery-live-video" class="hidden max-w-full max-h-full rounded-lg" playsinline controls></video>
                 <div id="gallery-empty-state" class="hidden text-center text-white/60 px-8">
                     <div class="text-5xl mb-3">▧</div>
                     <div class="text-sm font-medium">Belum ada foto</div>
@@ -983,6 +984,7 @@
                 <div class="flex items-center justify-between">
                     <button onclick="deleteCurrentPhoto()" class="w-11 h-11 rounded-full ios-glass text-white flex items-center justify-center text-lg" title="Hapus foto" aria-label="Hapus foto">⌫</button>
                     <div id="gallery-count" class="text-[11px] text-white/60">0 foto</div>
+                    <button id="gallery-live-play" onclick="playCurrentLivePhoto()" class="hidden h-10 px-3 rounded-full ios-glass text-white text-[10px] font-bold">PLAY LIVE</button>
                     <button onclick="downloadCurrentPhoto()" class="h-11 px-5 rounded-full bg-white text-black text-xs font-bold flex items-center gap-2" title="Simpan foto ke perangkat">
                         <span>↓</span> Simpan
                     </button>
@@ -1092,7 +1094,7 @@
             const canvas=document.getElementById('lut-preview-canvas'),gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true});if(!gl)return null;
             const vs='attribute vec2 p;varying vec2 uv;void main(){gl_Position=vec4(p,0.,1.);uv=(p+1.)*.5;}';
             const fs='precision highp float;varying vec2 uv;uniform sampler2D vt;uniform sampler2D lt;uniform float n;uniform float tiles;uniform float aw;uniform float ah;uniform vec2 vsz;uniform vec2 osz;'+
-                'vec2 coord(vec3 q){return vec2((mod(q.b,tiles)*n+q.r+.5)/aw,(floor(q.b/tiles)*n+q.g+.5)/ah;}'+
+                'vec2 coord(vec3 q){return vec2((mod(q.b,tiles)*n+q.r+.5)/aw,(floor(q.b/tiles)*n+q.g+.5)/ah);}'+
                 'vec3 samp(vec3 q){return texture2D(lt,coord(q)).rgb;}'+
                 'vec3 grade(vec3 c){vec3 p=clamp(c,0.,1.)*(n-1.),lo=floor(p),hi=min(lo+1.,vec3(n-1.)),f=fract(p);'+
                 'vec3 a=samp(vec3(lo.r,lo.g,lo.b)),b=samp(vec3(hi.r,lo.g,lo.b)),c0=samp(vec3(lo.r,hi.g,lo.b)),d=samp(vec3(hi.r,hi.g,lo.b));'+
@@ -1253,7 +1255,8 @@
                 const request = transaction.objectStore(PHOTO_STORE_NAME).add({
                     blob: photo.blob,
                     createdAt: photo.createdAt.getTime(),
-                    mode: photo.mode
+                    mode: photo.mode,
+                    liveClip: photo.liveClip || null
                 });
                 request.onsuccess = () => {
                     photo.id = request.result;
@@ -1280,7 +1283,9 @@
                             url: URL.createObjectURL(saved.blob),
                             blob: saved.blob,
                             createdAt: new Date(saved.createdAt),
-                            mode: saved.mode || 'PHOTO'
+                            mode: saved.mode || 'PHOTO',
+                            liveClip: saved.liveClip || null,
+                            liveClipUrl: saved.liveClip ? URL.createObjectURL(saved.liveClip) : null
                         });
                     });
                     photoGallery.sort((a, b) => b.createdAt - a.createdAt);
@@ -1309,28 +1314,53 @@
             }
         }
 
-        function saveCapturedPhoto() {
-            if (!state.useRealWebcam || videoEl.readyState < 2 || !videoEl.videoWidth) {
-                showToast('Kamera belum siap. Tunggu pratinjau aktif.');
-                return;
-            }
-            const captureCanvas = document.createElement('canvas');
-            captureCanvas.width = videoEl.videoWidth;
-            captureCanvas.height = videoEl.videoHeight;
-            const captureCtx = captureCanvas.getContext('2d', { alpha: false });
-            if (!captureCtx) { showToast('Tidak dapat menyiapkan foto.'); return; }
-            captureCtx.drawImage(videoEl, 0, 0, captureCanvas.width, captureCanvas.height);
-            captureCanvas.toBlob((blob) => {
-                if (!blob) { showToast('Foto gagal dibuat. Coba lagi.'); return; }
-                const photo = { url: URL.createObjectURL(blob), blob, createdAt: new Date(), mode: state.cameraMode };
-                photoGallery.unshift(photo);
-                activePhotoIndex = 0;
-                updateGalleryThumbnail();
-                persistPhoto(photo).catch(error => console.info('Penyimpanan foto permanen gagal:', error));
-                showToast(state.cameraMode === 'PORTRAIT' ? `Foto Portrait (ƒ/${state.apertureFStop.toFixed(1)}) tersimpan` : 'Foto AiCamera tersimpan');
-            }, 'image/jpeg', 0.92);
+        function currentCaptureAspectRatio(){
+            const portrait=window.innerHeight>=window.innerWidth;
+            return quickState.aspect==='16:9'?(portrait?9/16:16/9):(portrait?3/4:4/3);
         }
-
+        function updateAspectRatioGuide(){
+            const guide=document.getElementById('aspect-ratio-guide');if(!guide)return;
+            const ratio=currentCaptureAspectRatio(),bounds=document.getElementById('camera-viewport').getBoundingClientRect();
+            let width=bounds.width,height=bounds.height;if(width/height>ratio)width=height*ratio;else height=width/ratio;
+            guide.style.width=Math.round(width)+'px';guide.style.height=Math.round(height)+'px';guide.classList.remove('hidden');
+        }
+        function drawAspectPhoto(source,sourceWidth,sourceHeight,ratio,useCssFilter){
+            let sx=0,sy=0,sw=sourceWidth,sh=sourceHeight;const sourceRatio=sourceWidth/sourceHeight;
+            if(sourceRatio>ratio){sw=sourceHeight*ratio;sx=(sourceWidth-sw)/2;}else{sh=sourceWidth/ratio;sy=(sourceHeight-sh)/2;}
+            const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(sw));canvas.height=Math.max(1,Math.round(sh));
+            const context=canvas.getContext('2d',{alpha:false});if(!context)return null;
+            if(state.cameraFacing==='user'){context.translate(canvas.width,0);context.scale(-1,1);}
+            if(useCssFilter)context.filter=getLutFilterString();
+            context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';context.drawImage(source,sx,sy,sw,sh,0,0,canvas.width,canvas.height);return canvas;
+        }
+        function captureLivePhotoClip(photo){
+            return new Promise(resolve=>{
+                if(!state.livePhotoEnabled||!window.MediaRecorder||!videoEl.srcObject){resolve();return;}
+                try{
+                    const tracks=videoEl.srcObject.getVideoTracks?videoEl.srcObject.getVideoTracks():[];if(!tracks.length){resolve();return;}
+                    const stream=new MediaStream(tracks);const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp8')?'video/webm;codecs=vp8':'video/webm';
+                    const recorder=new MediaRecorder(stream,{mimeType:mime}),chunks=[];
+                    recorder.ondataavailable=event=>{if(event.data&&event.data.size)chunks.push(event.data);};
+                    recorder.onstop=()=>{if(chunks.length){photo.liveClip=new Blob(chunks,{type:mime});photo.liveClipUrl=URL.createObjectURL(photo.liveClip);}resolve();};
+                    recorder.onerror=()=>resolve();recorder.start(120);setTimeout(()=>{if(recorder.state!=='inactive')recorder.stop();},1200);
+                }catch(error){console.warn('Live Photo tidak tersedia:',error);resolve();}
+            });
+        }
+        function saveCapturedPhoto(){
+            if(!state.useRealWebcam||videoEl.readyState<2||!videoEl.videoWidth){showToast('Kamera belum siap. Tunggu pratinjau aktif.');return;}
+            let source=videoEl,useCssFilter=true;
+            if(state.lutProfile==='CUSTOM_CUBE'&&customLutRenderer&&customLutRenderer.running){customLutRenderer.drawNow();source=document.getElementById('lut-preview-canvas');useCssFilter=false;}
+            const photoCanvas=drawAspectPhoto(source,source.width||source.videoWidth,source.height||source.videoHeight,currentCaptureAspectRatio(),useCssFilter);
+            if(!photoCanvas){showToast('Tidak dapat menyiapkan foto.');return;}
+            photoCanvas.toBlob(async blob=>{
+                if(!blob){showToast('Foto gagal dibuat.');return;}
+                const photo={url:URL.createObjectURL(blob),blob,createdAt:new Date(),mode:state.cameraMode};
+                if(state.livePhotoEnabled&&state.cameraMode==='PHOTO')await captureLivePhotoClip(photo);
+                photoGallery.unshift(photo);activePhotoIndex=0;updateGalleryThumbnail();
+                persistPhoto(photo).catch(error=>console.info('Penyimpanan foto gagal:',error));
+                showToast(photo.liveClip?'Live Photo tersimpan':'Foto tersimpan dengan tone '+state.lutProfile);
+            },'image/jpeg',.94);
+        }
         function updateGalleryThumbnail() {
             const thumb = document.getElementById('gallery-thumb');
             if (!thumb) return;
@@ -1382,6 +1412,10 @@
             const activePhoto = photoGallery[activePhotoIndex];
             mainImage.src = activePhoto.url;
             mainImage.classList.remove('hidden');
+            const liveVideo=document.getElementById('gallery-live-video');
+            const liveButton=document.getElementById('gallery-live-play');
+            if(liveVideo){liveVideo.pause();liveVideo.classList.add('hidden');liveVideo.removeAttribute('src');}
+            if(liveButton)liveButton.classList.toggle('hidden',!activePhoto.liveClipUrl);
             emptyState.classList.add('hidden');
             timeLabel.textContent = `${activePhoto.mode === 'PORTRAIT' ? 'Portrait' : 'Photo'} · ${activePhoto.createdAt.toLocaleString('id-ID')}`;
 
@@ -1403,6 +1437,13 @@
             });
         }
 
+        function playCurrentLivePhoto(){
+            if(!photoGallery.length)return;
+            const photo=photoGallery[activePhotoIndex];if(!photo||!photo.liveClipUrl)return;
+            const image=document.getElementById('gallery-main-image'),video=document.getElementById('gallery-live-video');if(!video)return;
+            image.classList.add('hidden');video.src=photo.liveClipUrl;video.classList.remove('hidden');video.currentTime=0;
+            video.play().catch(()=>showToast('Tidak dapat memutar Live Photo.'));
+        }
         function deleteCurrentPhoto() {
             if (!photoGallery.length) return;
             const removed = photoGallery.splice(activePhotoIndex, 1)[0];
@@ -1939,9 +1980,10 @@
         }
 
         function toggleAspectRatio() {
-            quickState.aspect = quickState.aspect === '16:9' ? '3:4' : '16:9';
-            document.getElementById('qs-aspect').textContent = quickState.aspect;
-            showToast(`Rasio Aspek: ${quickState.aspect}`);
+            quickState.aspect=quickState.aspect==='16:9'?'3:4':'16:9';
+            document.getElementById('qs-aspect').textContent=quickState.aspect;
+            updateAspectRatioGuide();
+            showToast('Rasio foto: '+quickState.aspect);
         }
 
         function toggleGridLines() {
