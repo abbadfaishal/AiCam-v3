@@ -1845,6 +1845,8 @@
 
         function toggleQuickSettings() {
             const modal = document.getElementById('quick-settings-modal');
+            const opening = modal.classList.contains('hidden');
+            if (opening) backToQuickSettingsGrid();
             modal.classList.toggle('hidden');
             syncQuickGrid();
         }
@@ -1852,6 +1854,7 @@
         function closeQuickSettings(e) {
             if (!e || e.target.id === 'quick-settings-modal') {
                 document.getElementById('quick-settings-modal').classList.add('hidden');
+                backToQuickSettingsGrid();
             }
         }
 
