@@ -713,7 +713,7 @@
                 <div id="toolbar-camera-controls" class="pointer-events-auto flex items-center gap-1.5 ios-glass rounded-full px-2 py-1.5 shadow-lg whitespace-nowrap">
                     <button onclick="handleModeFeatureClick()" id="pill-stab" class="hidden flex items-center text-[10px] font-bold tracking-wider px-2 py-1 rounded-full bg-white/15 text-white transition" aria-label="Fitur mode kamera">LIVE PHOTO</button>
                     <span class="text-white/20 text-xs">•</span>
-                    <button onclick="toggleLutBar()" id="btn-lut" class="rounded-full px-2 py-1 text-[10px] font-semibold text-white/95 transition whitespace-nowrap">LUT</button>
+                    <button onclick="toggleLutBar()" id="btn-lut" class="rounded-full px-2 py-1 text-[10px] font-semibold text-white/95 transition whitespace-nowrap">LUT<span id="active-lut-name" class="hidden">Standard</span></button>
                     <button onclick="openDial('APERTURE')" id="btn-aperture" class="rounded-full px-2 py-1 text-[10px] font-bold text-white transition whitespace-nowrap">ƒ 2.0</button>
                     <button onclick="toggleProControls()" id="btn-pro-mode" class="rounded-full w-7 h-7 flex items-center justify-center text-white font-bold text-xs border border-white/25 transition" aria-label="Tampilkan ISO, shutter, white balance, dan fokus">⌄</button>
                 </div>
@@ -1600,7 +1600,7 @@
             if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){const msg='WebView tidak menyediakan akses kamera. Perbarui Android System WebView/Chrome.';updatePermissionScreen('Akses Kamera Tidak Tersedia',msg,'Coba Lagi');showToast(msg);return;}
             try{const result=await openCameraStream('environment',allowMicrophone);videoEl.srcObject=result.stream;state.cameraFacing='environment';await videoEl.play().catch(()=>undefined);state.useRealWebcam=true;
                 document.getElementById('permission-screen').classList.add('hidden');videoEl.style.display='block';videoEl.style.transform='translateZ(0) scale(1)';updateQualityFromTrack(getCameraVideoTrack());
-                await detectUltrawideSupport();applyCurrentLutPreview();syncModeFeatureControl();showToast(result.microphoneAvailable?'Kamera belakang siap':'Kamera siap; audio video tidak aktif.');
+                await detectUltrawideSupport();applyCurrentLutPreview();syncModeFeatureControl();updateAspectRatioGuide();showToast(result.microphoneAvailable?'Kamera belakang siap':'Kamera siap; audio video tidak aktif.');
             }catch(error){console.error(error);const name=error&&error.name?error.name:'UnknownError';let msg=`Kamera gagal dibuka (${name}).`;
                 if(name==='NotAllowedError'||name==='SecurityError')msg='Izin kamera ditolak. Aktifkan izin Kamera di Pengaturan Android.';
                 else if(name==='NotFoundError'||name==='DevicesNotFoundError')msg='Kamera perangkat tidak ditemukan.';
