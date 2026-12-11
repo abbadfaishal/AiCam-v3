@@ -1244,44 +1244,97 @@
             if(!['PORTRAIT','CINEMATIC'].includes(mode))setBokehAmount(0);
             renderModeFeatureBar();applyCurrentLutPreview();showToast(mode==='TIMELAPSE'?'Time Lapse dipilih':mode+' mode dipilih');
         }
-                function triggerShutter() {
-            if (['PHOTO','PORTRAIT','NIGHT'].includes(state.cameraMode)) {
-                const flash = document.getElementById('shutter-flash');
-                flash.classList.remove('hidden');
-                requestAnimationFrame(() => flash.style.opacity = '0.85');
-                setTimeout(() => {
-                    flash.style.opacity = '0';
-                    setTimeout(() => flash.classList.add('hidden'), 150);
-                }, 80);
-                saveCapturedPhoto();
-                return;
-            }
+                let activeCameraRecorder=null;
+        let activeRecordingChunks=[];
+        let activeRecordingStream=null;
+        let activeRecordingCleanup=null;
 
-            // Video / Cinematic Recording Toggle
-            state.isRecording = !state.isRecording;
-            const inner = document.getElementById('record-inner');
-            const timerPill = document.getElementById('rec-timer-pill');
-            const dot = document.getElementById('rec-dot');
+        function createRecordingStream(){
+            const sourceStream=videoEl.srcObject;
+            const needsProcessing=state.lutProfile!=='STANDARD'||state.filterProfile!=='STANDARD'||state.logEnabled;
+            if(!needsProcessing||!videoEl.captureStream&&!HTMLCanvasElement.prototype.captureStream)return {stream:sourceStream,cleanup:()=>{}};
+            const canvas=document.createElement('canvas');
+            const sourceWidth=videoEl.videoWidth||1280,sourceHeight=videoEl.videoHeight||720;
+            const scale=Math.min(1,2560/Math.max(sourceWidth,sourceHeight));
+            canvas.width=Math.max(1,Math.round(sourceWidth*scale));canvas.height=Math.max(1,Math.round(sourceHeight*scale));
+            const context=canvas.getContext('2d',{alpha:false});if(!context)return {stream:sourceStream,cleanup:()=>{}};
+            const fps=Math.max(15,Math.min(60,Number(state.fps)||30));
+            const output=canvas.captureStream(fps);
+            if(sourceStream&&sourceStream.getAudioTracks)sourceStream.getAudioTracks().forEach(track=>output.addTrack(track));
+            let running=true,raf=0;
+            const draw=()=>{if(!running)return;try{
+                const custom=state.lutProfile==='CUSTOM_CUBE'&&customLutRenderer&&customLutRenderer.running;
+                const imageSource=custom?document.getElementById('lut-preview-canvas'):videoEl;
+                context.filter=custom?getCreativeFilterString():getLutFilterString();
+                context.drawImage(imageSource,0,0,canvas.width,canvas.height);
+            }catch(error){console.warn('Frame warna video gagal diproses:',error);}raf=requestAnimationFrame(draw);};
+            draw();
+            return {stream:output,cleanup:()=>{running=false;if(raf)cancelAnimationFrame(raf);output.getTracks().forEach(track=>track.stop());}};
+        }
 
-            if (state.isRecording) {
-                state.recSeconds = 0;
-                document.getElementById('hud-timecode').textContent = '00:00:00';
-                inner.className = 'w-6 h-6 rounded-[6px] bg-[#FF3B30] transition-all duration-200';
-                timerPill.classList.remove('ios-glass');
-                timerPill.classList.add('bg-[#FF3B30]');
-                dot.classList.remove('hidden');
-            } else {
-                inner.className = 'w-full h-full rounded-full bg-[#FF3B30] transition-all duration-200';
-                timerPill.classList.add('ios-glass');
-                timerPill.classList.remove('bg-[#FF3B30]');
-                dot.classList.add('hidden');
-                showToast(`${state.cameraMode === 'CINEMATIC' ? 'Cinematic' : '4K'} Video tersimpan ke Galeri`);
+        function saveRecordedVideo(blob,mode){
+            if(!blob||!blob.size){showToast('Video kosong, tidak dapat disimpan.');return;}
+            const extension=blob.type&&blob.type.includes('mp4')?'mp4':'webm';
+            const safeMode=String(mode||'VIDEO').toLowerCase().replace(/[^a-z0-9_-]/g,'_');
+            const fileName='AiCamera_'+safeMode+'_'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+extension;
+            if(window.AndroidCamera&&typeof window.AndroidCamera.saveVideo==='function'){
+                const reader=new FileReader();
+                reader.onloadend=()=>{try{const dataUrl=String(reader.result||'');const base64=dataUrl.split(',')[1];if(!base64){showToast('Video gagal dibaca untuk disimpan.');return;}window.AndroidCamera.saveVideo(base64,fileName,blob.type||'video/webm');}catch(error){console.warn(error);showToast('Video gagal dikirim ke penyimpanan Android.');}};
+                reader.onerror=()=>showToast('Video gagal dibaca.');reader.readAsDataURL(blob);
+            }else{
+                const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=fileName;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);showToast('Video siap diunduh.');
             }
         }
 
+        function startCameraRecording(){
+            if(!state.useRealWebcam||!videoEl.srcObject){showToast('Aktifkan kamera sebelum merekam.');return false;}
+            if(!window.MediaRecorder){showToast('Perekaman video tidak didukung Android WebView ini.');return false;}
+            try{
+                const built=createRecordingStream();activeRecordingStream=built.stream;activeRecordingCleanup=built.cleanup;
+                const candidates=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+                const mimeType=candidates.find(type=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(type));
+                activeCameraRecorder=mimeType?new MediaRecorder(activeRecordingStream,{mimeType}):new MediaRecorder(activeRecordingStream);
+                activeRecordingChunks=[];
+                const recordingMode=state.cameraMode;
+                activeCameraRecorder.ondataavailable=event=>{if(event.data&&event.data.size)activeRecordingChunks.push(event.data);};
+                activeCameraRecorder.onerror=event=>{console.warn('MediaRecorder error:',event.error||event);showToast('Terjadi kesalahan saat merekam video.');};
+                activeCameraRecorder.onstop=()=>{
+                    const type=activeCameraRecorder&&activeCameraRecorder.mimeType?activeCameraRecorder.mimeType:(mimeType||'video/webm');
+                    const blob=new Blob(activeRecordingChunks,{type});
+                    if(activeRecordingCleanup){activeRecordingCleanup();activeRecordingCleanup=null;}
+                    activeRecordingStream=null;activeCameraRecorder=null;activeRecordingChunks=[];
+                    if(blob.size)saveRecordedVideo(blob,recordingMode);else showToast('Tidak ada data video yang berhasil direkam.');
+                };
+                activeCameraRecorder.start(300);return true;
+            }catch(error){console.error('Gagal memulai MediaRecorder:',error);if(activeRecordingCleanup)activeRecordingCleanup();activeRecordingCleanup=null;activeCameraRecorder=null;activeRecordingStream=null;showToast('Tidak dapat memulai perekaman di perangkat ini.');return false;}
+        }
 
+        function stopCameraRecording(){
+            if(activeCameraRecorder&&activeCameraRecorder.state!=='inactive'){try{activeCameraRecorder.stop();}catch(error){console.warn(error);}}
+            else if(activeRecordingCleanup){activeRecordingCleanup();activeRecordingCleanup=null;}
+        }
 
-        // ====================================================================
+        function triggerShutter(){
+            if(['PHOTO','PORTRAIT','NIGHT'].includes(state.cameraMode)){
+                const flash=document.getElementById('shutter-flash');flash.classList.remove('hidden');
+                requestAnimationFrame(()=>flash.style.opacity='0.85');
+                setTimeout(()=>{flash.style.opacity='0';setTimeout(()=>flash.classList.add('hidden'),150);},80);
+                saveCapturedPhoto();return;
+            }
+            const inner=document.getElementById('record-inner'),timerPill=document.getElementById('rec-timer-pill'),dot=document.getElementById('rec-dot');
+            if(!state.isRecording){
+                if(!startCameraRecording())return;
+                state.isRecording=true;state.recSeconds=0;document.getElementById('hud-timecode').textContent='00:00:00';
+                inner.className='w-6 h-6 rounded-[6px] bg-[#FF3B30] transition-all duration-200';timerPill.classList.remove('ios-glass');timerPill.classList.add('bg-[#FF3B30]');dot.classList.remove('hidden');
+                showToast(state.cameraMode==='TIMELAPSE'?'Time Lapse mulai merekam':'Perekaman dimulai');
+            }else{
+                state.isRecording=false;stopCameraRecording();
+                inner.className='w-full h-full rounded-full bg-[#FF3B30] transition-all duration-200';timerPill.classList.add('ios-glass');timerPill.classList.remove('bg-[#FF3B30]');dot.classList.add('hidden');
+                showToast('Perekaman dihentikan, menyimpan video…');
+            }
+        }
+
+                // ====================================================================
         // PHOTO GALLERY: snapshot, thumbnail, preview, delete and download
         // ====================================================================
         const photoGallery = [];
