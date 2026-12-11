@@ -663,6 +663,54 @@
         @media (orientation:portrait) { #camera-control-dock { bottom:calc(7px + env(safe-area-inset-bottom)) !important; gap:5px !important; } #zoom-control-wrapper { bottom:calc(136px + env(safe-area-inset-bottom)) !important; } #top-toolbar { left:7px !important; right:7px !important; } }
         #camera-viewport[data-show-bokeh="1"] #zoom-control-wrapper { bottom:calc(164px + env(safe-area-inset-bottom)) !important; }
         #camera-viewport[data-show-bokeh="1"] #camera-control-dock { gap:4px !important; }
+        /* AiCamera minimal camera template - based on the latest phone reference */
+        #camera-viewport { background:#111 !important; }
+        #webcam-source { object-fit:cover !important; }
+        #top-toolbar { top:calc(env(safe-area-inset-top) + 7px) !important; left:8px !important; right:8px !important; width:auto !important; display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:3px !important; z-index:20 !important; }
+        #top-toolbar-main { width:100% !important; max-width:none !important; justify-content:center !important; }
+        #camera-brand-pill { display:none !important; }
+        #toolbar-camera-controls { width:100% !important; max-width:none !important; min-height:38px; justify-content:flex-start !important; gap:5px !important; padding:3px 7px !important; border:1px solid rgba(255,255,255,.14) !important; border-radius:14px !important; background:rgba(105,105,105,.78) !important; -webkit-backdrop-filter:blur(14px) !important; backdrop-filter:blur(14px) !important; overflow-x:auto !important; scrollbar-width:none; }
+        #toolbar-camera-controls::-webkit-scrollbar { display:none; }
+        .mode-feature-btn { min-height:29px !important; padding:5px 9px !important; border-radius:9px !important; font-size:9px !important; letter-spacing:.035em !important; background:rgba(255,255,255,.12) !important; border:1px solid rgba(255,255,255,.13) !important; color:#f7f7f7 !important; }
+        .mode-feature-btn.is-active { color:#171717 !important; background:#f5d21c !important; border-color:#f5d21c !important; }
+        .mode-feature-btn.feature-disabled { opacity:.32 !important; background:rgba(255,255,255,.05) !important; }
+        .mode-feature-btn.feature-disabled::after { height:1px !important; background:rgba(255,255,255,.8) !important; }
+        #rec-timer-pill { align-self:center !important; justify-self:center !important; min-width:64px !important; padding:2px 10px !important; background:rgba(80,80,80,.65) !important; border-radius:999px !important; }
+        #pro-parameter-bar, #lut-drawer, #filter-drawer { top:calc(env(safe-area-inset-top) + 52px) !important; max-width:calc(100vw - 16px) !important; background:rgba(70,70,70,.94) !important; border:1px solid rgba(255,255,255,.15) !important; }
+        #zoom-control-wrapper { left:50% !important; right:auto !important; bottom:calc(178px + env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important; z-index:25 !important; width:max-content; max-width:calc(100vw - 18px); }
+        #zoom-arc-container { width:min(300px,88vw) !important; height:100px !important; }
+        #lens-switcher-pill { width:max-content !important; max-width:calc(100vw - 18px) !important; min-height:34px !important; gap:2px !important; padding:3px 5px !important; border-radius:999px !important; background:rgba(105,105,105,.82) !important; border:1px solid rgba(255,255,255,.13) !important; -webkit-backdrop-filter:blur(14px) !important; backdrop-filter:blur(14px) !important; }
+        #lens-switcher-pill .z-pill { width:34px !important; min-width:34px !important; height:29px !important; min-height:29px !important; border-radius:999px !important; font-size:10px !important; color:rgba(255,255,255,.75) !important; border:0 !important; background:transparent !important; }
+        #lens-switcher-pill .z-pill.active { color:#161616 !important; background:#f5d21c !important; font-weight:800 !important; box-shadow:none !important; }
+        #camera-control-dock { position:absolute !important; left:0 !important; right:0 !important; bottom:0 !important; top:auto !important; width:100% !important; max-width:none !important; transform:none !important; display:flex !important; flex-direction:column !important; align-items:stretch !important; justify-content:flex-end !important; gap:7px !important; padding:8px 12px calc(9px + env(safe-area-inset-bottom)) !important; background:rgba(139,139,139,.94) !important; border-top:1px solid rgba(255,255,255,.22) !important; -webkit-backdrop-filter:blur(16px) !important; backdrop-filter:blur(16px) !important; z-index:22 !important; }
+        #camera-mode-selector { order:1 !important; position:relative !important; width:100% !important; min-height:30px !important; display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:space-between !important; gap:3px !important; overflow-x:auto !important; padding:2px 2px !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; scrollbar-width:none; }
+        #camera-mode-selector::-webkit-scrollbar { display:none; }
+        #camera-mode-selector .mode-btn { flex:0 0 auto !important; min-height:27px !important; padding:4px 7px !important; border:0 !important; border-radius:7px !important; background:transparent !important; color:rgba(255,255,255,.78) !important; font-size:9px !important; font-weight:700 !important; letter-spacing:.01em !important; }
+        #camera-mode-selector .mode-btn[aria-pressed='true'] { color:#f6df47 !important; background:rgba(255,255,255,.10) !important; text-shadow:none !important; }
+        #portrait-bokeh-control { order:2 !important; align-self:center !important; min-height:25px !important; margin:0 auto !important; padding:2px 9px !important; background:rgba(70,70,70,.32) !important; border:1px solid rgba(255,255,255,.13) !important; border-radius:999px !important; font-size:8px !important; }
+        #capture-controls { order:3 !important; position:relative !important; display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:space-between !important; width:100% !important; min-height:69px !important; height:69px !important; gap:0 !important; }
+        #btn-gallery { order:1 !important; position:static !important; flex:0 0 38px !important; width:38px !important; height:38px !important; border-radius:50% !important; border:1px solid rgba(255,255,255,.3) !important; background:rgba(70,70,70,.32) !important; }
+        #btn-record { order:2 !important; position:absolute !important; left:50% !important; top:50% !important; transform:translate(-50%,-50%) !important; width:62px !important; height:62px !important; min-width:62px !important; min-height:62px !important; padding:4px !important; border:2px solid rgba(255,255,255,.92) !important; background:rgba(255,255,255,.1) !important; box-shadow:0 1px 6px rgba(0,0,0,.18) !important; }
+        #record-inner { background:#fff !important; border-radius:50% !important; }
+        #side-camera-actions { order:3 !important; position:static !important; inset:auto !important; transform:none !important; display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:5px !important; z-index:5 !important; }
+        #side-camera-actions button { width:35px !important; height:30px !important; min-height:30px !important; border-radius:50% !important; border:1px solid rgba(255,255,255,.27) !important; color:#fff !important; background:rgba(75,75,75,.35) !important; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+        #btn-quick-grid .grid { gap:2px !important; }
+        #btn-quick-grid .grid span { width:4px !important; height:4px !important; }
+        #btn-camera-swap svg { width:17px !important; height:17px !important; }
+        #portrait-bokeh-overlay { z-index:2 !important; }
+        #quick-settings-modal { align-items:flex-end !important; background:rgba(0,0,0,.42) !important; padding:0 8px calc(env(safe-area-inset-bottom) + 8px) !important; }
+        #quick-settings-modal > div { width:min(100%,390px) !important; max-height:78dvh !important; overflow-y:auto !important; border-radius:24px 24px 18px 18px !important; padding:18px !important; background:rgba(86,86,86,.98) !important; border:1px solid rgba(255,255,255,.22) !important; box-shadow:0 12px 40px rgba(0,0,0,.32) !important; }
+        #quick-settings-grid { gap:14px 8px !important; }
+        #quick-settings-grid button > div:first-child { width:43px !important; height:43px !important; border:1px solid rgba(255,255,255,.12) !important; }
+        #quick-settings-grid button > span { color:rgba(255,255,255,.86) !important; }
+        #quick-settings-grid button:disabled { opacity:.32 !important; position:relative; }
+        #quick-settings-grid button:disabled::after { content:''; position:absolute; top:42%; left:8%; width:84%; height:1.5px; background:rgba(255,255,255,.9); transform:rotate(-38deg); }
+        #quick-quality-panel, #quick-theme-panel { padding-top:8px !important; }
+        #quick-quality-panel select { background:rgba(30,30,30,.75) !important; }
+        #quick-settings-grid .col-span-3 { border-radius:13px !important; background:rgba(255,255,255,.10) !important; border-color:rgba(255,255,255,.17) !important; }
+        #zoom-control-wrapper, #camera-control-dock { will-change:transform; }
+        @media (max-width:380px) and (orientation:portrait) { #camera-mode-selector { justify-content:flex-start !important; } #camera-mode-selector .mode-btn { padding:4px 6px !important; font-size:8px !important; } #lens-switcher-pill .z-pill { width:31px !important; min-width:31px !important; } #btn-record { width:58px !important; height:58px !important; min-width:58px !important; min-height:58px !important; } }
+        @media (orientation:portrait) { #camera-control-dock { bottom:0 !important; } #zoom-control-wrapper { bottom:calc(172px + env(safe-area-inset-bottom)) !important; } #camera-viewport[data-show-bokeh='1'] #zoom-control-wrapper { bottom:calc(198px + env(safe-area-inset-bottom)) !important; } }
 </style>
 </head>
 <body class="w-screen h-screen flex items-center justify-center bg-black">
@@ -920,7 +968,20 @@
                     </button>
 
 
-                    <button id="qs-quality-tile" onclick="showQuickQualityPanel()" class="col-span-3 flex flex-col items-start justify-center gap-1 rounded-2xl border border-white/15 bg-white/5 py-3 px-4 text-left group">
+                                        <!-- Mode-aware extra camera tools -->
+                    <button id="qs-live-tile" onclick="toggleQuickItem('live')" class="flex flex-col items-center gap-1.5 group">
+                        <div id="qs-live" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition">LIVE</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">LIVE PHOTO</span>
+                    </button>
+                    <button id="qs-log-tile" onclick="toggleQuickItem('log')" class="flex flex-col items-center gap-1.5 group">
+                        <div id="qs-log" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition">LOG</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">LOG PROFILE</span>
+                    </button>
+                    <button id="qs-night-tile" onclick="toggleQuickItem('night')" class="flex flex-col items-center gap-1.5 group">
+                        <div id="qs-night" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition">AUTO</div>
+                        <span class="text-[9px] font-bold tracking-wider text-white/75">NIGHT AUTO</span>
+                    </button>
+<button id="qs-quality-tile" onclick="showQuickQualityPanel()" class="col-span-3 flex flex-col items-start justify-center gap-1 rounded-2xl border border-white/15 bg-white/5 py-3 px-4 text-left group">
                         <span class="text-[11px] font-bold tracking-wider text-white">KUALITAS VIDEO</span>
                         <span id="qs-quality-summary" class="text-[10px] text-white/60">Atur resolusi dan FPS kamera</span>
                     </button>
@@ -2055,8 +2116,35 @@
             }
         }
 
-        function syncQuickGrid(){const stabTile=document.getElementById('qs-stab-tile');if(stabTile)stabTile.hidden=!['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode);const stab=document.getElementById('qs-stab');if(stab){stab.textContent=state.stabMode;stab.className=state.stabMode==='OFF'?'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition':'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition';}const hdr=document.getElementById('qs-hdr-tile');if(hdr){hdr.disabled=['PORTRAIT','CINEMATIC'].includes(state.cameraMode);hdr.classList.toggle('opacity-30',hdr.disabled);}const quality=document.getElementById('qs-quality-tile');if(quality)quality.hidden=!['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode);const bokeh=document.getElementById('qs-bokeh');if(bokeh)bokeh.textContent=state.bokehAmount+'/10';const flash=document.getElementById('qs-flash');if(flash){flash.textContent=quickState.flash?'ON':'OFF';flash.className=quickState.flash?'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-xs font-bold text-black transition':'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white transition';}const hdrValue=document.getElementById('qs-hdr');if(hdrValue){hdrValue.className=quickState.hdr?'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition':'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition';}}
-                function toggleQuickItem(key){if(key==='flash'){toggleTorch();return;}if(key==='hdr'){toggleHDR();return;}quickState[key]=!quickState[key];const el=document.getElementById('qs-'+key);if(key==='timer'&&el)el.textContent=quickState.timer?'ON':'OFF';if(key==='guides'){document.getElementById('grid-overlay').classList.toggle('hidden',!quickState.guides);}showToast(key.toUpperCase()+': '+(quickState[key]?'Aktif':'Nonaktif'));}
+        function syncQuickGrid(){
+            const videoModes=['VIDEO','CINEMATIC','TIMELAPSE'];
+            const showModeTile=(id,visible)=>{const el=document.getElementById(id);if(el)el.hidden=!visible;};
+            showModeTile('qs-stab-tile',videoModes.includes(state.cameraMode));
+            showModeTile('qs-quality-tile',videoModes.includes(state.cameraMode));
+            showModeTile('qs-live-tile',state.cameraMode==='PHOTO');
+            showModeTile('qs-log-tile',state.cameraMode==='VIDEO');
+            showModeTile('qs-night-tile',state.cameraMode==='NIGHT');
+            const stab=document.getElementById('qs-stab');if(stab){stab.textContent=state.stabMode;stab.className=state.stabMode==='OFF'?'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition':'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition';}
+            const hdrTile=document.getElementById('qs-hdr-tile');if(hdrTile){hdrTile.disabled=['PORTRAIT','CINEMATIC'].includes(state.cameraMode);hdrTile.classList.toggle('opacity-30',hdrTile.disabled);}
+            const bokeh=document.getElementById('qs-bokeh');if(bokeh)bokeh.textContent=state.bokehAmount+'/10';
+            const flash=document.getElementById('qs-flash');if(flash){flash.textContent=quickState.flash?'ON':'OFF';flash.className=quickState.flash?'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-xs font-bold text-black transition':'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white transition';}
+            const hdr=document.getElementById('qs-hdr');if(hdr)hdr.className=quickState.hdr?'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition':'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition';
+            const live=document.getElementById('qs-live');if(live){live.textContent=state.livePhotoEnabled?'ON':'LIVE';live.className=state.livePhotoEnabled?'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition':'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition';}
+            const log=document.getElementById('qs-log');if(log){log.textContent=state.logEnabled?'ON':'LOG';log.className=state.logEnabled?'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition':'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition';}
+            const night=document.getElementById('qs-night');if(night){night.textContent=state.nightAuto?'ON':'AUTO';night.className=state.nightAuto?'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition':'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition';}
+        }
+                function toggleQuickItem(key){
+            if(key==='flash'){toggleTorch();return;}
+            if(key==='hdr'){toggleHDR();return;}
+            if(key==='live'){if(state.cameraMode!=='PHOTO'){showToast('Live Photo hanya tersedia di PHOTO.');return;}state.livePhotoEnabled=!state.livePhotoEnabled;renderModeFeatureBar();syncQuickGrid();showToast(state.livePhotoEnabled?'Live Photo aktif':'Live Photo mati');return;}
+            if(key==='log'){toggleLogProfile();syncQuickGrid();return;}
+            if(key==='night'){toggleNightAuto();syncQuickGrid();return;}
+            quickState[key]=!quickState[key];
+            const el=document.getElementById('qs-'+key);
+            if(key==='timer'&&el)el.textContent=quickState.timer+'s';
+            if(key==='guides')document.getElementById('grid-overlay').classList.toggle('hidden',!quickState.guides);
+            showToast(key.toUpperCase()+': '+(quickState[key]?'Aktif':'Nonaktif'));
+        }
                 function toggleAspectRatio(){const ratios=['3:4','16:9','1:1'];quickState.aspect=ratios[(ratios.indexOf(quickState.aspect)+1)%ratios.length];const tile=document.getElementById('qs-aspect');if(tile)tile.textContent=quickState.aspect;const top=document.getElementById('mode-aspect');if(top)top.textContent=quickState.aspect;updateAspectRatioGuide();showToast('Rasio foto: '+quickState.aspect);}
 
         function toggleGridLines() {
@@ -2209,6 +2297,7 @@
 
         syncModeFeatureControl();
         syncModeFeatureControl();
+        syncQuickGrid();
         updateProBarLabels();
         updateGalleryThumbnail();
         loadSavedPhotos();
