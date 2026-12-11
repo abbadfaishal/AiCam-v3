@@ -630,6 +630,37 @@
         #zoom-control-wrapper { bottom:calc(128px + env(safe-area-inset-bottom)) !important; }
         #quick-quality-panel[hidden] { display:none !important; }
         @media (orientation:portrait) { #zoom-control-wrapper { bottom:calc(128px + env(safe-area-inset-bottom)) !important; } #camera-control-dock { gap:2px !important; } }
+        /* AiCamera 4.6 camera-template layout */
+        #camera-brand-pill { display:none !important; }
+        #top-toolbar { left:8px !important; right:8px !important; top:calc(env(safe-area-inset-top) + 8px) !important; width:auto !important; display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:4px !important; }
+        #top-toolbar-main { width:100% !important; justify-content:center !important; }
+        #toolbar-camera-controls { width:100% !important; max-width:100% !important; justify-content:flex-start !important; overflow-x:auto !important; border-radius:18px !important; gap:5px !important; scrollbar-width:none; }
+        #toolbar-camera-controls::-webkit-scrollbar { display:none; }
+        .mode-feature-btn { position:relative; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; min-height:34px; padding:7px 10px; border-radius:999px; background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18); color:#fff; font-size:10px; font-weight:750; letter-spacing:.035em; white-space:nowrap; }
+        .mode-feature-btn.is-active { background:rgba(255,255,255,.92); color:#111; border-color:rgba(255,255,255,.95); }
+        .mode-feature-btn.feature-disabled { opacity:.34 !important; color:rgba(255,255,255,.62) !important; }
+        .mode-feature-btn.feature-disabled::after { content:""; position:absolute; left:-7%; top:50%; width:114%; height:1.5px; background:rgba(255,255,255,.92); transform:rotate(-38deg); pointer-events:none; }
+        [hidden] { display:none !important; }
+        #filter-drawer { top:calc(env(safe-area-inset-top) + 55px); }
+        .filter-chip { flex:0 0 auto; padding:7px 12px; border-radius:999px; font-size:11px; font-weight:700; color:rgba(255,255,255,.82); background:rgba(255,255,255,.08); white-space:nowrap; }
+        .filter-chip.active { background:#fff; color:#111; }
+        #portrait-bokeh-overlay { display:none; position:absolute; inset:0; z-index:3; pointer-events:none; -webkit-backdrop-filter:blur(var(--bokeh-blur,0px)); backdrop-filter:blur(var(--bokeh-blur,0px)); -webkit-mask-image:radial-gradient(ellipse 39% 46% at 50% 50%, transparent 0 44%, #000 82%); mask-image:radial-gradient(ellipse 39% 46% at 50% 50%, transparent 0 44%, #000 82%); }
+        #portrait-bokeh-control { display:flex; align-items:center; justify-content:center; gap:8px; padding:5px 10px; border-radius:999px; background:rgba(8,8,10,.55); border:1px solid rgba(255,255,255,.12); color:rgba(255,255,255,.78); font-size:9px; letter-spacing:.04em; }
+        #portrait-bokeh-control.hidden { display:none !important; }
+        #portrait-bokeh-control input { width:min(150px,38vw); accent-color:#fff; }
+        #camera-control-dock { gap:5px !important; }
+        #camera-mode-selector { width:100% !important; max-width:100% !important; justify-content:flex-start !important; gap:4px !important; padding:5px 6px !important; border:1px solid rgba(255,255,255,.14) !important; background:rgba(10,10,12,.42) !important; }
+        #camera-mode-selector .mode-btn { flex:0 0 auto; min-height:34px !important; padding:7px 9px !important; border-radius:999px; font-size:9px !important; letter-spacing:.035em !important; color:rgba(255,255,255,.72); background:transparent; }
+        #camera-mode-selector .mode-btn[aria-pressed="true"] { color:#111 !important; background:#fff !important; }
+        #lens-switcher-pill { max-width:calc(100vw - 24px); justify-content:center; overflow-x:auto; gap:2px !important; padding:3px 4px !important; }
+        #lens-switcher-pill .z-pill { flex:0 0 auto; min-width:39px !important; width:39px; height:36px !important; min-height:36px !important; padding:0 3px; border-radius:999px; font-size:10px !important; color:rgba(255,255,255,.86); background:transparent; border:1px solid transparent; }
+        #lens-switcher-pill .z-pill.active { color:#111 !important; background:#fff !important; border-color:#fff !important; font-weight:800; }
+        #zoom-control-wrapper { bottom:calc(136px + env(safe-area-inset-bottom)) !important; }
+        #capture-controls { height:76px !important; }
+        #btn-record { border-width:2px !important; border-color:rgba(255,255,255,.72) !important; background:rgba(255,255,255,.06) !important; }
+        #quick-quality-panel[hidden], #quick-theme-panel[hidden], #quick-settings-grid[hidden] { display:none !important; }
+        @media (max-width:390px) { #toolbar-camera-controls { gap:3px !important; } .mode-feature-btn { padding:6px 8px; font-size:9px; } #camera-mode-selector .mode-btn { padding:6px 7px !important; font-size:8.5px !important; } #lens-switcher-pill .z-pill { min-width:35px !important; width:35px; font-size:9px !important; } }
+        @media (orientation:portrait) { #camera-control-dock { bottom:calc(7px + env(safe-area-inset-bottom)) !important; gap:5px !important; } #zoom-control-wrapper { bottom:calc(136px + env(safe-area-inset-bottom)) !important; } #top-toolbar { left:7px !important; right:7px !important; } }
 </style>
 </head>
 <body class="w-screen h-screen flex items-center justify-center bg-black">
@@ -651,6 +682,8 @@
         <!-- 1. LAYER VIEWFINDER -->
         <canvas id="viewfinder-canvas" class="hidden"></canvas>
         <video id="webcam-source" autoplay playsinline muted onclick="handleTapToFocus(event)"></video>
+        <canvas id="lut-preview-canvas" aria-hidden="true"></canvas>
+        <div id="portrait-bokeh-overlay" aria-hidden="true"></div>
         <canvas id="lut-preview-canvas" aria-hidden="true"></canvas>
         <div id="aspect-ratio-guide" class="hidden" aria-hidden="true"></div>
 
@@ -711,11 +744,16 @@
                     
                 </div>
                 <div id="toolbar-camera-controls" class="pointer-events-auto flex items-center gap-1.5 ios-glass rounded-full px-2 py-1.5 shadow-lg whitespace-nowrap">
-                    <button onclick="handleModeFeatureClick()" id="pill-stab" class="hidden flex items-center text-[10px] font-bold tracking-wider px-2 py-1 rounded-full bg-white/15 text-white transition" aria-label="Fitur mode kamera">LIVE PHOTO</button>
-                    <span class="text-white/20 text-xs">•</span>
-                    <button onclick="toggleLutBar()" id="btn-lut" class="rounded-full px-2 py-1 text-[10px] font-semibold text-white/95 transition whitespace-nowrap">LUT<span id="active-lut-name" class="hidden">Standard</span></button>
-                    <button onclick="openDial('APERTURE')" id="btn-aperture" class="rounded-full px-2 py-1 text-[10px] font-bold text-white transition whitespace-nowrap">ƒ 2.0</button>
-                    <button onclick="toggleProControls()" id="btn-pro-mode" class="rounded-full w-7 h-7 flex items-center justify-center text-white font-bold text-xs border border-white/25 transition" aria-label="Tampilkan ISO, shutter, white balance, dan fokus">⌄</button>
+                    <button id="mode-flash" onclick="toggleTorch()" class="mode-feature-btn">FLASH</button>
+                    <button id="mode-hdr" onclick="toggleHDR()" class="mode-feature-btn">HDR</button>
+                    <button id="mode-aspect" onclick="toggleAspectRatio()" class="mode-feature-btn">3:4</button>
+                    <button onclick="toggleLutBar()" id="btn-lut" class="mode-feature-btn">LUT<span id="active-lut-name" class="hidden">Standard</span></button>
+                    <button id="mode-filter" onclick="toggleFilterBar()" class="mode-feature-btn">FILTER</button>
+                    <button id="mode-live" onclick="handleModeFeatureClick()" class="mode-feature-btn">LIVE</button>
+                    <button id="mode-log" onclick="toggleLogProfile()" class="mode-feature-btn">LOG</button>
+                    <button id="mode-quality" onclick="showQuickQualityPanel()" class="mode-feature-btn">QUALITY</button>
+                    <button onclick="cycleStabilization()" id="pill-stab" class="mode-feature-btn">AI EIS</button>
+                    <button id="mode-night" onclick="toggleNightAuto()" class="mode-feature-btn">NIGHT AUTO</button>
                 </div>
             </div>
             <div id="rec-timer-pill" class="pointer-events-auto ios-glass rounded-full px-4 py-1.5 flex items-center gap-2 shadow-lg transition-all duration-300 self-start ml-1">
@@ -752,6 +790,13 @@
             <button onclick="openLutFilePicker()" id="lut-add-custom" type="button" class="lut-chip px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white whitespace-nowrap transition">+ Tambah LUT</button>
             <input type="file" id="cube-file-input" accept=".cube,text/plain" multiple class="hidden" onchange="handleCubeFileImport(event)">
         </div>
+        <div id="filter-drawer" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-25 flex items-center gap-1.5 ios-glass-dark rounded-full p-1.5 shadow-2xl max-w-[92vw] overflow-x-auto no-scrollbar">
+            <button onclick="selectCameraFilter('STANDARD','Original')" class="filter-chip active">Original</button>
+            <button onclick="selectCameraFilter('VIVID','Vivid')" class="filter-chip">Vivid</button>
+            <button onclick="selectCameraFilter('WARM','Warm')" class="filter-chip">Warm</button>
+            <button onclick="selectCameraFilter('COOL','Cool')" class="filter-chip">Cool</button>
+            <button onclick="selectCameraFilter('MONO','Mono')" class="filter-chip">Mono</button>
+        </div>
         <!-- 5. SEMICIRCULAR ARC ZOOM DIAL + LENS PILLS (Persis seperti di video) -->
         <div id="zoom-control-wrapper" class="absolute bottom-24 left-1/2 -translate-x-1/2 z-25 flex flex-col items-center pointer-events-auto select-none">
             
@@ -767,12 +812,14 @@
             </div>
 
             <!-- Baris Tombol Lensa Ringkas (1 • 2,1× • 3 • 5) — Geser Kiri = Zoom In, Geser Kanan = Zoom Out -->
-            <div id="lens-switcher-pill" class="ios-glass rounded-full px-2 py-1 flex items-center gap-1.5 shadow-xl touch-none cursor-ew-resize" title="Tekan & geser ke kiri untuk Zoom In, ke kanan untuk Zoom Out">
-                <button onclick="selectLensZoom(0.5)" id="zpill-0.5" class="hidden z-pill w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums text-white/85 hover:text-white transition">0.5</button>
-                <button onclick="selectLensZoom(1.0)" id="zpill-1" class="z-pill w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold tabular-nums bg-black/75 text-[#FFD60A] border border-[#FFD60A]/45 shadow transition">1×</button>
-                <button onclick="selectLensZoom(2.0)" id="zpill-2" class="z-pill w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums text-white/85 hover:text-white transition">2</button>
-                <button onclick="selectLensZoom(3.0)" id="zpill-3" class="z-pill w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums text-white/85 hover:text-white transition">3</button>
-                <button onclick="selectLensZoom(5.0)" id="zpill-5" class="z-pill w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums text-white/85 hover:text-white transition">5</button>
+            <div id="lens-switcher-pill" class="ios-glass rounded-full px-2 py-1 flex items-center gap-1 shadow-xl touch-none cursor-ew-resize" title="Pilih zoom atau geser untuk mengubahnya">
+                <button onclick="selectLensZoom(0.5)" id="zpill-0.5" class="hidden z-pill">0,5×</button>
+                <button onclick="selectLensZoom(1)" id="zpill-1" class="z-pill active">1×</button>
+                <button onclick="selectLensZoom(2)" id="zpill-2" class="z-pill">2×</button>
+                <button onclick="selectLensZoom(5)" id="zpill-5" class="z-pill">5×</button>
+                <button onclick="selectLensZoom(10)" id="zpill-10" class="z-pill">10×</button>
+                <button onclick="selectLensZoom(15)" id="zpill-15" class="z-pill">15×</button>
+                <button onclick="selectLensZoom(60)" id="zpill-60" class="z-pill">60×</button>
             </div>
         </div>
 
@@ -823,7 +870,7 @@
                     </button>
 
                     <!-- Row 2 -->
-                    <button onclick="toggleQuickItem('hdr')" class="flex flex-col items-center gap-1.5 group">
+                    <button id="qs-hdr-tile" onclick="toggleQuickItem('hdr')" class="flex flex-col items-center gap-1.5 group">
                         <div id="qs-hdr" class="w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition">HDR</div>
                         <span class="text-[9px] font-bold tracking-wider text-white/75">AI HDR</span>
                     </button>
@@ -871,7 +918,7 @@
                     </button>
 
 
-                    <button onclick="showQuickQualityPanel()" class="col-span-3 flex flex-col items-start justify-center gap-1 rounded-2xl border border-white/15 bg-white/5 py-3 px-4 text-left group">
+                    <button id="qs-quality-tile" onclick="showQuickQualityPanel()" class="col-span-3 flex flex-col items-start justify-center gap-1 rounded-2xl border border-white/15 bg-white/5 py-3 px-4 text-left group">
                         <span class="text-[11px] font-bold tracking-wider text-white">KUALITAS VIDEO</span>
                         <span id="qs-quality-summary" class="text-[10px] text-white/60">Atur resolusi dan FPS kamera</span>
                     </button>
@@ -929,12 +976,16 @@
         <!-- 8. RIGHT VERTICAL CONTROL DOCK (Mode Selector, Shutter, Quick Settings Grid Button) -->
         <div id="camera-control-dock" class="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex items-center gap-3.5">
 
-            <div id="camera-mode-selector" class="flex flex-col items-end gap-2.5 pr-1">
-                <button onclick="selectCameraMode('CINEMATIC')" id="mode-CINEMATIC" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider transition">CINEMATIC</button>
-                <button onclick="selectCameraMode('PHOTO')" id="mode-PHOTO" aria-pressed="true" class="mode-btn text-[11px] font-bold tracking-wider transition">PHOTO</button>
-                <button onclick="selectCameraMode('VIDEO')" id="mode-VIDEO" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider transition">VIDEO</button>
-                <button onclick="selectCameraMode('PORTRAIT')" id="mode-PORTRAIT" aria-pressed="false" class="mode-btn text-[10px] font-bold tracking-wider transition">PORTRAIT</button>
+            <div id="camera-mode-selector" class="ios-glass rounded-full px-2 py-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar" aria-label="Mode kamera">
+                <button onclick="selectCameraMode('PHOTO')" id="mode-PHOTO" aria-pressed="true" class="mode-btn active">PHOTO</button>
+                <button onclick="selectCameraMode('VIDEO')" id="mode-VIDEO" aria-pressed="false" class="mode-btn">VIDEO</button>
+                <button onclick="selectCameraMode('PORTRAIT')" id="mode-PORTRAIT" aria-pressed="false" class="mode-btn">PORTRAIT</button>
+                <button onclick="selectCameraMode('CINEMATIC')" id="mode-CINEMATIC" aria-pressed="false" class="mode-btn">CINEMATIC</button>
+                <button onclick="selectCameraMode('NIGHT')" id="mode-NIGHT" aria-pressed="false" class="mode-btn">NIGHT</button>
+                <button onclick="selectCameraMode('TIMELAPSE')" id="mode-TIMELAPSE" aria-pressed="false" class="mode-btn">TIME LAPSE</button>
             </div>
+            <div id="portrait-bokeh-control" class="hidden"><span>BACKGROUND BLUR</span><input id="bokeh-range" type="range" min="0" max="10" step="1" value="0" oninput="setBokehAmount(this.value)" /><span id="bokeh-value">OFF</span></div>
+            
             <!-- Main Shutter & Audio Ring Column -->
             <div id="capture-controls" class="flex flex-col items-center gap-4">
                 
@@ -1010,6 +1061,10 @@
             resolution: '1080p',
             cameraFacing: 'environment',
             livePhotoEnabled: false,
+            logEnabled: false,
+            nightAuto: false,
+            filterProfile: 'STANDARD',
+            bokehAmount: 0,
             fps: 30,
             stabMode: 'EIS', // 'OFF', 'EIS', 'GYRO', 'SUPER'
             lutProfile: 'STANDARD', // 'STANDARD', 'APPLE_LOG', 'AI_VIVID', 'TEAL_ORANGE', 'FUJI_TONE', 'NOIR'
@@ -1088,7 +1143,9 @@
             document.querySelectorAll('#lut-drawer .lut-chip').forEach(button=>{if(button.dataset.lutId)button.className=button.dataset.lutId===id?'lut-chip px-3 py-1 rounded-full text-[11px] font-bold bg-white text-black whitespace-nowrap transition':'lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 whitespace-nowrap transition';else if(button.id!=='lut-add-custom')button.className='lut-chip px-3 py-1 rounded-full text-[11px] font-semibold text-white/85 whitespace-nowrap transition';});
             applyCurrentLutPreview();showToast('Custom LUT aktif: '+item.name);
         }
-        function getLutFilterString(){switch(state.lutProfile){case 'APPLE_LOG':return 'contrast(.78) saturate(.62) brightness(1.08)';case 'AI_VIVID':return 'contrast(1.28) saturate(1.58) brightness(1.04)';case 'TEAL_ORANGE':return 'contrast(1.22) saturate(1.35) sepia(.32) hue-rotate(-12deg)';case 'FUJI_TONE':return 'contrast(1.14) saturate(1.28) sepia(.22) hue-rotate(-7deg)';case 'NOIR':return 'grayscale(1) contrast(1.5) brightness(1.03)';case 'CUSTOM_CUBE':return 'contrast(1.2) saturate(1.35) sepia(.12)';default:return 'none';}}
+        function getCreativeFilterString(){const filters=[];switch(state.filterProfile){case 'VIVID':filters.push('saturate(1.35) contrast(1.10)');break;case 'WARM':filters.push('sepia(.18) saturate(1.12)');break;case 'COOL':filters.push('hue-rotate(12deg) saturate(1.08)');break;case 'MONO':filters.push('grayscale(1) contrast(1.12)');break;}if(quickState.hdr&&['PHOTO','NIGHT'].includes(state.cameraMode))filters.push('contrast(1.12) saturate(1.10) brightness(1.02)');if(state.logEnabled&&state.cameraMode==='VIDEO')filters.push('contrast(.82) saturate(.62) brightness(1.08)');if(state.cameraMode==='NIGHT'&&state.nightAuto)filters.push('brightness(1.28) contrast(.94) saturate(1.08)');return filters.join(' ')||'none';}
+        function getLutFilterString(){let base='none';switch(state.lutProfile){case 'APPLE_LOG':base='contrast(.78) saturate(.62) brightness(1.08)';break;case 'AI_VIVID':base='contrast(1.28) saturate(1.58) brightness(1.04)';break;case 'TEAL_ORANGE':base='contrast(1.22) saturate(1.35) sepia(.32) hue-rotate(-12deg)';break;case 'FUJI_TONE':base='contrast(1.14) saturate(1.28) sepia(.22) hue-rotate(-7deg)';break;case 'NOIR':base='grayscale(1) contrast(1.5) brightness(1.03)';break;case 'CUSTOM_CUBE':base='contrast(1.2) saturate(1.35) sepia(.12)';break;}const creative=getCreativeFilterString();return [base,creative].filter(value=>value&&value!=='none').join(' ')||'none';}
+
         function createCubeLutRenderer(){
             const canvas=document.getElementById('lut-preview-canvas'),gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true});if(!gl)return null;
             const vs='attribute vec2 p;varying vec2 uv;void main(){gl_Position=vec4(p,0.,1.);uv=(p+1.)*.5;}';
@@ -1112,7 +1169,7 @@
             function start(){if(running)return;running=true;last=0;frame=requestAnimationFrame(loop);}function stop(){running=false;if(frame)cancelAnimationFrame(frame);frame=0;}
             return {setLut,start,stop,drawNow,get running(){return running;}};
         }
-        function applyCurrentLutPreview(){const canvas=document.getElementById('lut-preview-canvas');if(!videoEl)return;if(state.lutProfile==='CUSTOM_CUBE'&&customCubeLutData&&customCubeLutSize>=2){if(!customLutRenderer)customLutRenderer=createCubeLutRenderer();if(customLutRenderer&&customLutRenderer.setLut(customCubeLutData,customCubeLutSize)){videoEl.style.filter='none';videoEl.style.webkitFilter='none';canvas.style.transform=videoEl.style.transform;canvas.style.display='block';customLutRenderer.start();return;}videoEl.style.filter='contrast(1.2) saturate(1.35) sepia(.12)';videoEl.style.webkitFilter=videoEl.style.filter;canvas.style.display='none';showToast('WebGL tidak tersedia; memakai tone pendekatan.');return;}if(customLutRenderer)customLutRenderer.stop();canvas.style.display='none';const filter=getLutFilterString();videoEl.style.filter=filter;videoEl.style.webkitFilter=filter;}
+        function applyCurrentLutPreview(){const canvas=document.getElementById('lut-preview-canvas');if(!videoEl)return;if(state.lutProfile==='CUSTOM_CUBE'&&customCubeLutData&&customCubeLutSize>=2){if(!customLutRenderer)customLutRenderer=createCubeLutRenderer();if(customLutRenderer&&customLutRenderer.setLut(customCubeLutData,customCubeLutSize)){videoEl.style.filter='none';videoEl.style.webkitFilter='none';canvas.style.transform=videoEl.style.transform;canvas.style.filter=getCreativeFilterString();canvas.style.display='block';customLutRenderer.start();return;}videoEl.style.filter='contrast(1.2) saturate(1.35) sepia(.12)';videoEl.style.webkitFilter=videoEl.style.filter;canvas.style.display='none';showToast('WebGL tidak tersedia; memakai tone pendekatan.');return;}if(customLutRenderer)customLutRenderer.stop();canvas.style.display='none';canvas.style.filter='none';const filter=getLutFilterString();videoEl.style.filter=filter;videoEl.style.webkitFilter=filter;}
         function renderViewfinder() { /* Direct video preview: no per-frame canvas rendering. */ }
 
         function drawWebcamCover(w, h) {
@@ -1154,39 +1211,41 @@
         // ====================================================================
         // CAMERA MODES: CINEMATIC, VIDEO, PHOTO, PORTRAIT
         // ====================================================================
-        function syncModeFeatureControl() {
-            const button = document.getElementById('pill-stab'); if (!button) return;
-            if (state.cameraMode === 'PHOTO') {
-                button.classList.remove('hidden'); button.hidden = false; button.textContent = state.livePhotoEnabled ? 'LIVE ON' : 'LIVE PHOTO';
-                button.style.background = state.livePhotoEnabled ? 'rgba(255,214,10,.92)' : 'rgba(255,255,255,.14)';
-                button.style.color = state.livePhotoEnabled ? '#111' : '#fff'; button.setAttribute('aria-label','Aktifkan atau nonaktifkan Live Photo');
-            } else if (state.cameraMode === 'VIDEO') {
-                button.classList.remove('hidden'); button.hidden = false; button.textContent = 'AI EIS'; button.style.background = 'rgba(255,214,10,.92)'; button.style.color = '#111';
-                button.setAttribute('aria-label','Atur stabilisasi video');
-            } else { button.hidden = true; button.classList.add('hidden'); }
+        const MODE_FEATURES={PHOTO:{show:['mode-flash','mode-hdr','mode-aspect','btn-lut','mode-filter','mode-live']},PORTRAIT:{show:['mode-flash','mode-hdr','mode-aspect','btn-lut','mode-filter','mode-live'],disabled:['mode-hdr','mode-live']},VIDEO:{show:['mode-flash','mode-log','mode-aspect','btn-lut','mode-quality','pill-stab']},CINEMATIC:{show:['mode-flash','mode-hdr','mode-aspect','btn-lut','mode-filter','mode-live','mode-quality','pill-stab'],disabled:['mode-hdr','mode-live']},NIGHT:{show:['mode-flash','mode-night','mode-aspect','btn-lut','mode-filter']},TIMELAPSE:{show:['mode-flash','mode-aspect','btn-lut','mode-quality','pill-stab','mode-log'],disabled:['mode-log']}};
+        function renderModeFeatureBar(){
+            const config=MODE_FEATURES[state.cameraMode]||MODE_FEATURES.PHOTO;
+            document.querySelectorAll('#toolbar-camera-controls .mode-feature-btn').forEach(button=>{button.hidden=!config.show.includes(button.id);button.disabled=!!(config.disabled||[]).includes(button.id);button.classList.toggle('feature-disabled',button.disabled);button.classList.remove('is-active');});
+            const flash=document.getElementById('mode-flash');if(flash){flash.textContent=quickState.flash?'TORCH ON':'FLASH';flash.classList.toggle('is-active',quickState.flash);}
+            const hdr=document.getElementById('mode-hdr');if(hdr){hdr.textContent=quickState.hdr?'HDR ON':'HDR';hdr.classList.toggle('is-active',quickState.hdr);}
+            const ratio=document.getElementById('mode-aspect');if(ratio)ratio.textContent=quickState.aspect;
+            const live=document.getElementById('mode-live');if(live){live.textContent=state.livePhotoEnabled?'LIVE ON':'LIVE';live.classList.toggle('is-active',state.livePhotoEnabled);}
+            const log=document.getElementById('mode-log');if(log){log.textContent=state.logEnabled?'LOG ON':'LOG';log.classList.toggle('is-active',state.logEnabled);}
+            const night=document.getElementById('mode-night');if(night){night.textContent=state.nightAuto?'NIGHT AUTO ON':'NIGHT AUTO';night.classList.toggle('is-active',state.nightAuto);}
+            const stab=document.getElementById('pill-stab');if(stab){stab.textContent=state.stabMode==='OFF'?'EIS OFF':'AI EIS '+state.stabMode;stab.classList.toggle('is-active',state.stabMode!=='OFF');}
+            const bokeh=document.getElementById('portrait-bokeh-control');const showBokeh=['PORTRAIT','CINEMATIC'].includes(state.cameraMode);if(bokeh)bokeh.classList.toggle('hidden',!showBokeh);
+            const overlay=document.getElementById('portrait-bokeh-overlay');if(overlay)overlay.style.display=showBokeh&&state.bokehAmount>0?'block':'none';
+            const qTile=document.getElementById('qs-quality-tile');if(qTile)qTile.hidden=!['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode);syncQuickGrid();
         }
-        function handleModeFeatureClick() {
-            if (state.cameraMode === 'PHOTO') { state.livePhotoEnabled = !state.livePhotoEnabled; syncModeFeatureControl(); showToast(state.livePhotoEnabled ? 'Live Photo aktif' : 'Live Photo nonaktif'); }
-            else if (state.cameraMode === 'VIDEO') cycleStabilization();
+        function syncModeFeatureControl(){renderModeFeatureBar();}
+                function handleModeFeatureClick(){if(state.cameraMode==='PHOTO'){state.livePhotoEnabled=!state.livePhotoEnabled;syncModeFeatureControl();showToast(state.livePhotoEnabled?'Live Photo aktif':'Live Photo nonaktif');}else if(['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode)){cycleStabilization();}else showToast('Live Photo tidak tersedia pada mode ini.');}
+        async function toggleTorch(){const track=getCameraVideoTrack();if(!track||!track.getCapabilities||!track.applyConstraints){showToast('Torch tidak didukung kamera ini.');return;}try{const caps=track.getCapabilities();if(!caps||caps.torch!==true){showToast('Kamera ini tidak menyediakan torch melalui Android.');return;}const next=!quickState.flash;await track.applyConstraints({advanced:[{torch:next}]});quickState.flash=next;renderModeFeatureBar();syncQuickGrid();showToast(next?'Torch aktif':'Torch mati');}catch(error){console.warn('Torch tidak tersedia:',error);showToast('Torch gagal diaktifkan pada kamera ini.');}}
+        function toggleHDR(){if(['PORTRAIT','CINEMATIC'].includes(state.cameraMode)){showToast('HDR tidak tersedia pada mode ini.');return;}quickState.hdr=!quickState.hdr;renderModeFeatureBar();applyCurrentLutPreview();syncQuickGrid();showToast(quickState.hdr?'HDR look aktif':'HDR look mati');}
+        function toggleLogProfile(){if(state.cameraMode==='TIMELAPSE'){showToast('LOG dinonaktifkan untuk Time Lapse.');return;}if(state.cameraMode!=='VIDEO'){showToast('LOG hanya tersedia di mode Video.');return;}state.logEnabled=!state.logEnabled;renderModeFeatureBar();applyCurrentLutPreview();showToast(state.logEnabled?'LOG preview aktif':'LOG preview mati');}
+        function toggleNightAuto(){if(state.cameraMode!=='NIGHT')return;state.nightAuto=!state.nightAuto;renderModeFeatureBar();const track=getCameraVideoTrack();let hardware=false;try{const caps=track&&track.getCapabilities?track.getCapabilities():{};const range=caps&&caps.exposureCompensation;if(state.nightAuto&&range&&track.applyConstraints){track.applyConstraints({advanced:[{exposureCompensation:Number(range.max)||1}]}).catch(()=>{});hardware=true;}}catch(error){}applyCurrentLutPreview();showToast(state.nightAuto?(hardware?'Night Auto aktif • eksposur kamera dinaikkan':'Night Auto preview aktif'):'Night Auto mati');}
+        function setBokehAmount(value){state.bokehAmount=Math.max(0,Math.min(10,Number(value)||0));const amount=document.getElementById('bokeh-value');if(amount)amount.textContent=state.bokehAmount?state.bokehAmount+'/10':'OFF';const overlay=document.getElementById('portrait-bokeh-overlay');if(overlay){overlay.style.setProperty('--bokeh-blur',(state.bokehAmount*.85).toFixed(1)+'px');overlay.style.display=state.bokehAmount>0?'block':'none';}}
+        function toggleFilterBar(){const drawer=document.getElementById('filter-drawer'),lut=document.getElementById('lut-drawer');if(!drawer)return;const opening=drawer.classList.contains('hidden');drawer.classList.toggle('hidden',!opening);if(opening&&lut)lut.classList.add('hidden');}
+        function selectCameraFilter(code,label){state.filterProfile=code;document.querySelectorAll('.filter-chip').forEach(button=>button.classList.toggle('active',button.textContent.trim()===label));document.getElementById('filter-drawer').classList.add('hidden');applyCurrentLutPreview();showToast('Filter: '+label);}
+                function selectCameraMode(mode){
+            if(state.isRecording){showToast('Hentikan rekaman sebelum mengganti mode');return;}if(!MODE_FEATURES[mode])return;state.cameraMode=mode;
+            ['PHOTO','VIDEO','PORTRAIT','CINEMATIC','NIGHT','TIMELAPSE'].forEach(name=>{const button=document.getElementById('mode-'+name);if(!button)return;button.setAttribute('aria-pressed',String(name===mode));button.classList.toggle('active',name===mode);});
+            const isVideo=['VIDEO','CINEMATIC','TIMELAPSE'].includes(mode);const inner=document.getElementById('record-inner'),timer=document.getElementById('rec-timer-pill');
+            inner.className=isVideo?'w-full h-full rounded-full bg-[#FF3B30] transition-all duration-200':'w-full h-full rounded-full bg-white transition-all duration-200';timer.classList.toggle('hidden',!isVideo);
+            if(mode!=='PHOTO')state.livePhotoEnabled=false;if(mode!=='VIDEO')state.logEnabled=false;if(mode!=='NIGHT')state.nightAuto=false;
+            if(!['PORTRAIT','CINEMATIC'].includes(mode))setBokehAmount(0);
+            renderModeFeatureBar();applyCurrentLutPreview();showToast(mode==='TIMELAPSE'?'Time Lapse dipilih':mode+' mode dipilih');
         }
-        function selectCameraMode(mode) {
-            if (state.isRecording) { showToast('Hentikan rekaman sebelum mengganti mode'); return; }
-            state.cameraMode = mode;
-            ['CINEMATIC','PHOTO','VIDEO','PORTRAIT'].forEach(m => {
-                const el = document.getElementById(`mode-${m}`);
-                if (m === mode) { el.className = 'mode-btn text-[11px] font-bold tracking-wider transition'; el.setAttribute('aria-pressed','true'); }
-                else { el.className = 'mode-btn text-[10px] font-bold tracking-wider transition'; el.setAttribute('aria-pressed','false'); }
-            });
-            const inner = document.getElementById('record-inner'); const timer = document.getElementById('rec-timer-pill');
-            const isVideoType = mode === 'VIDEO' || mode === 'CINEMATIC';
-            inner.className = isVideoType ? 'w-full h-full rounded-full bg-[#FF3B30] transition-all duration-200' : 'w-full h-full rounded-full bg-white transition-all duration-200';
-            timer.classList.toggle('hidden',!isVideoType); document.getElementById('btn-aperture').classList.remove('hidden');
-            syncModeFeatureControl();
-            syncQuickGrid();
-            if (mode === 'CINEMATIC') showToast('Cinematic mode dipilih'); else if (mode === 'PORTRAIT') showToast('Portrait mode dipilih');
-        }
-        function triggerShutter() {
-            if (state.cameraMode === 'PHOTO' || state.cameraMode === 'PORTRAIT') {
+                function triggerShutter() {
+            if (['PHOTO','PORTRAIT','NIGHT'].includes(state.cameraMode)) {
                 const flash = document.getElementById('shutter-flash');
                 flash.classList.remove('hidden');
                 requestAnimationFrame(() => flash.style.opacity = '0.85');
@@ -1316,7 +1375,7 @@
 
         function currentCaptureAspectRatio(){
             const portrait=window.innerHeight>=window.innerWidth;
-            return quickState.aspect==='16:9'?(portrait?9/16:16/9):(portrait?3/4:4/3);
+            return quickState.aspect==='16:9'?(portrait?9/16:16/9):quickState.aspect==='1:1'?1:(portrait?3/4:4/3);
         }
         function updateAspectRatioGuide(){
             const guide=document.getElementById('aspect-ratio-guide');if(!guide)return;
@@ -1324,16 +1383,8 @@
             let width=bounds.width,height=bounds.height;if(width/height>ratio)width=height*ratio;else height=width/ratio;
             guide.style.width=Math.round(width)+'px';guide.style.height=Math.round(height)+'px';guide.classList.remove('hidden');
         }
-        function drawAspectPhoto(source,sourceWidth,sourceHeight,ratio,useCssFilter){
-            let sx=0,sy=0,sw=sourceWidth,sh=sourceHeight;const sourceRatio=sourceWidth/sourceHeight;
-            if(sourceRatio>ratio){sw=sourceHeight*ratio;sx=(sourceWidth-sw)/2;}else{sh=sourceWidth/ratio;sy=(sourceHeight-sh)/2;}
-            const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(sw));canvas.height=Math.max(1,Math.round(sh));
-            const context=canvas.getContext('2d',{alpha:false});if(!context)return null;
-            if(state.cameraFacing==='user'){context.translate(canvas.width,0);context.scale(-1,1);}
-            if(useCssFilter)context.filter=getLutFilterString();
-            context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';context.drawImage(source,sx,sy,sw,sh,0,0,canvas.width,canvas.height);return canvas;
-        }
-        function captureLivePhotoClip(photo){
+        function drawAspectPhoto(source,sourceWidth,sourceHeight,ratio,useCssFilter){const sourceRatio=sourceWidth/sourceHeight;let cropWidth=sourceWidth,cropHeight=sourceHeight;if(sourceRatio>ratio)cropWidth=sourceHeight*ratio;else cropHeight=sourceWidth/ratio;const zoom=Math.max(1,Number(state.zoomFactor)||1),sw=cropWidth/zoom,sh=cropHeight/zoom,sx=(sourceWidth-sw)/2,sy=(sourceHeight-sh)/2;const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(cropWidth));canvas.height=Math.max(1,Math.round(cropHeight));const context=canvas.getContext('2d',{alpha:false});if(!context)return null;if(state.cameraFacing==='user'){context.translate(canvas.width,0);context.scale(-1,1);}if(useCssFilter)context.filter=typeof useCssFilter==='string'?useCssFilter:getLutFilterString();context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';context.drawImage(source,sx,sy,sw,sh,0,0,canvas.width,canvas.height);return canvas;}
+                function captureLivePhotoClip(photo){
             return new Promise(resolve=>{
                 if(!state.livePhotoEnabled||!window.MediaRecorder||!videoEl.srcObject){resolve();return;}
                 try{
@@ -1348,8 +1399,8 @@
         }
         function saveCapturedPhoto(){
             if(!state.useRealWebcam||videoEl.readyState<2||!videoEl.videoWidth){showToast('Kamera belum siap. Tunggu pratinjau aktif.');return;}
-            let source=videoEl,useCssFilter=true;
-            if(state.lutProfile==='CUSTOM_CUBE'&&customLutRenderer&&customLutRenderer.running){customLutRenderer.drawNow();source=document.getElementById('lut-preview-canvas');useCssFilter=false;}
+            let source=videoEl,useCssFilter=getLutFilterString();
+            if(state.lutProfile==='CUSTOM_CUBE'&&customLutRenderer&&customLutRenderer.running){customLutRenderer.drawNow();source=document.getElementById('lut-preview-canvas');useCssFilter=getCreativeFilterString();}
             const photoCanvas=drawAspectPhoto(source,source.width||source.videoWidth,source.height||source.videoHeight,currentCaptureAspectRatio(),useCssFilter);
             if(!photoCanvas){showToast('Tidak dapat menyiapkan foto.');return;}
             photoCanvas.toBlob(async blob=>{
@@ -1478,35 +1529,8 @@
         // ====================================================================
         // AI STABILIZATION & CONFIG TONE LUT CONTROLS
         // ====================================================================
-        function cycleStabilization() {
-            const modes = ['OFF', 'EIS', 'GYRO', 'SUPER'];
-            const next = modes[(modes.indexOf(state.stabMode) + 1) % modes.length];
-            state.stabMode = next;
-
-            const pill = document.getElementById('pill-stab');
-            const cropFrame = document.getElementById('stab-crop-frame');
-
-            if (next === 'OFF') {
-                pill.innerHTML = '<span>STAB OFF</span>';
-                pill.className = 'flex items-center gap-1 text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-white/15 text-white/75 transition';
-                cropFrame.classList.add('hidden');
-            } else if (next === 'EIS') {
-                pill.innerHTML = '<span>AI EIS</span>';
-                pill.className = 'flex items-center gap-1 text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#FFD60A] text-black transition';
-                cropFrame.classList.add('hidden');
-            } else if (next === 'GYRO') {
-                pill.innerHTML = '<span>GYRO</span>';
-                pill.className = 'flex items-center gap-1 text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#30D158] text-black transition';
-                cropFrame.classList.remove('hidden');
-            } else if (next === 'SUPER') {
-                pill.innerHTML = '<span>SUPER AI</span>';
-                pill.className = 'flex items-center gap-1 text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#FF9F0A] text-black transition';
-                cropFrame.classList.remove('hidden');
-            }
-            showToast(`Stabilisasi: ${next === 'OFF' ? 'Nonaktif' : next}`);
-        }
-
-        function toggleLutBar() {
+        function cycleStabilization(){if(!['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode)){showToast('Stabilisasi hanya tersedia pada mode video.');return;}const modes=['OFF','EIS','GYRO','SUPER'];state.stabMode=modes[(modes.indexOf(state.stabMode)+1)%modes.length];const crop=document.getElementById('stab-crop-frame');if(crop)crop.classList.toggle('hidden',state.stabMode==='OFF'||state.stabMode==='EIS');renderModeFeatureBar();showToast('Stabilisasi: '+state.stabMode+' (crop preview)');}
+                function toggleLutBar() {
             state.lutBarVisible = !state.lutBarVisible;
             const lutDrawer = document.getElementById('lut-drawer');
             const proBar = document.getElementById('pro-parameter-bar');
@@ -1660,13 +1684,13 @@
         // SEMICIRCULAR ZOOM ARC DIAL (0.5x - 8.0x + EQUIVALENT MM)
         // ====================================================================
         let zoomArcHideTimeout = null;
-        let zoomStops = [1.0, 2.0, 3.0, 5.0];
+        let zoomStops = [1.0, 2.0, 5.0, 10.0, 15.0, 60.0];
 
         async function detectUltrawideSupport() {
             const button = document.getElementById('zpill-0.5');
             if (button) button.classList.add('hidden');
             state.ultrawideSupported = false;
-            zoomStops = [1.0, 2.0, 3.0, 5.0];
+            zoomStops = [1.0, 2.0, 5.0, 10.0, 15.0, 60.0];
 
             const track = videoEl.srcObject && videoEl.srcObject.getVideoTracks
                 ? videoEl.srcObject.getVideoTracks()[0] : null;
@@ -1696,12 +1720,12 @@
                 }
 
                 state.ultrawideSupported = true;
-                zoomStops = [0.5, 1.0, 2.0, 3.0, 5.0];
+                zoomStops = [0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 60.0];
                 if (button) button.classList.remove('hidden');
             } catch (error) {
                 try { await track.applyConstraints({ advanced: [{ zoom: 1 }] }); } catch (ignored) {}
                 state.ultrawideSupported = false;
-                zoomStops = [1.0, 2.0, 3.0, 5.0];
+                zoomStops = [1.0, 2.0, 5.0, 10.0, 15.0, 60.0];
                 if (button) button.classList.add('hidden');
                 console.info('AiCamera: ultrawide/sub-1x camera zoom is not supported by this device.', error);
             }
@@ -1729,7 +1753,7 @@
 
         async function setSmoothZoom(newZoom) {
             const minZoom = state.ultrawideSupported ? 0.5 : 1.0;
-            const target = Math.min(8.0, Math.max(minZoom, newZoom));
+            const target = Math.min(60.0, Math.max(minZoom, newZoom));
             const track = videoEl.srcObject && videoEl.srcObject.getVideoTracks
                 ? videoEl.srcObject.getVideoTracks()[0] : null;
 
@@ -1737,7 +1761,7 @@
                 if (!state.ultrawideSupported || !track || typeof track.applyConstraints !== 'function') {
                     state.ultrawideSupported = false;
                     document.getElementById('zpill-0.5')?.classList.add('hidden');
-                    zoomStops = [1.0, 2.0, 3.0, 5.0];
+                    zoomStops = [1.0, 2.0, 5.0, 10.0, 15.0, 60.0];
                     return setSmoothZoom(1.0);
                 }
                 try {
@@ -1746,7 +1770,7 @@
                 } catch (error) {
                     state.ultrawideSupported = false;
                     document.getElementById('zpill-0.5')?.classList.add('hidden');
-                    zoomStops = [1.0, 2.0, 3.0, 5.0];
+                    zoomStops = [1.0, 2.0, 5.0, 10.0, 15.0, 60.0];
                     showToast('Ultrawide tidak dapat diaktifkan. 0,5× disembunyikan.');
                     return setSmoothZoom(1.0);
                 }
@@ -1783,7 +1807,7 @@
 
             const NS = 'http://www.w3.org/2000/svg';
             const minZoom = state.ultrawideSupported ? 0.5 : 1.0;
-            const maxZoom = 8.0;
+            const maxZoom = 60.0;
             const logRange = Math.log(maxZoom / minZoom);
             for (let i = 0; i <= 42; i++) {
                 const t = i / 42;
@@ -1921,13 +1945,8 @@
             setAppTheme(saved);
         }
 
-        function showQuickQualityPanel(){
-            const grid=document.getElementById('quick-settings-grid'),theme=document.getElementById('quick-theme-panel'),quality=document.getElementById('quick-quality-panel');
-            if(grid)grid.hidden=true;if(theme)theme.hidden=true;if(quality)quality.hidden=false;
-            const track=getCameraVideoTrack();if(track)updateQualityFromTrack(track);
-            const r=document.getElementById('quality-resolution'),f=document.getElementById('quality-fps');if(r)r.value=state.resolution;if(f)f.value=String(state.fps);
-        }
-        function showQuickThemePanel() {
+        function showQuickQualityPanel(){const modal=document.getElementById('quick-settings-modal');if(modal)modal.classList.remove('hidden');const grid=document.getElementById('quick-settings-grid'),theme=document.getElementById('quick-theme-panel'),quality=document.getElementById('quick-quality-panel');if(grid)grid.hidden=true;if(theme)theme.hidden=true;if(quality)quality.hidden=false;const track=getCameraVideoTrack();if(track)updateQualityFromTrack(track);const r=document.getElementById('quality-resolution'),f=document.getElementById('quality-fps');if(r)r.value=state.resolution;if(f)f.value=String(state.fps);}
+                function showQuickThemePanel() {
             const grid = document.getElementById('quick-settings-grid');
             const panel = document.getElementById('quick-theme-panel');
             if (grid) grid.hidden = true;
@@ -1954,35 +1973,9 @@
             }
         }
 
-        function syncQuickGrid() {
-            const stabEl=document.getElementById('qs-stab');
-            const stabTile=document.getElementById('qs-stab-tile');
-            if(stabTile)stabTile.hidden=state.cameraMode!=='VIDEO';
-            if(stabEl){stabEl.textContent=state.stabMode;stabEl.className=state.stabMode==='OFF'?'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition':'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition';}
-            const bokeh=document.getElementById('qs-bokeh');if(bokeh)bokeh.textContent=`ƒ/${state.apertureFStop.toFixed(1)}`;
-        }
-        function toggleQuickItem(key) {
-            quickState[key] = !quickState[key];
-            const el = document.getElementById(`qs-${key}`);
-            if (key === 'flash') {
-                el.textContent = quickState.flash ? 'ON' : 'OFF';
-                el.className = quickState.flash
-                    ? 'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-xs font-bold text-black transition'
-                    : 'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white transition';
-            } else if (key === 'hdr') {
-                el.className = quickState.hdr
-                    ? 'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition'
-                    : 'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition';
-            }
-            showToast(`${key.toUpperCase()}: ${quickState[key] ? 'Aktif' : 'Nonaktif'}`);
-        }
-
-        function toggleAspectRatio() {
-            quickState.aspect=quickState.aspect==='16:9'?'3:4':'16:9';
-            document.getElementById('qs-aspect').textContent=quickState.aspect;
-            updateAspectRatioGuide();
-            showToast('Rasio foto: '+quickState.aspect);
-        }
+        function syncQuickGrid(){const stabTile=document.getElementById('qs-stab-tile');if(stabTile)stabTile.hidden=!['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode);const stab=document.getElementById('qs-stab');if(stab){stab.textContent=state.stabMode;stab.className=state.stabMode==='OFF'?'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition':'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition';}const hdr=document.getElementById('qs-hdr-tile');if(hdr){hdr.disabled=['PORTRAIT','CINEMATIC'].includes(state.cameraMode);hdr.classList.toggle('opacity-30',hdr.disabled);}const quality=document.getElementById('qs-quality-tile');if(quality)quality.hidden=!['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode);const bokeh=document.getElementById('qs-bokeh');if(bokeh)bokeh.textContent=state.bokehAmount+'/10';}
+                function toggleQuickItem(key){if(key==='flash'){toggleTorch();return;}if(key==='hdr'){toggleHDR();return;}quickState[key]=!quickState[key];const el=document.getElementById('qs-'+key);if(key==='timer'&&el)el.textContent=quickState.timer?'ON':'OFF';if(key==='guides'){document.getElementById('grid-overlay').classList.toggle('hidden',!quickState.guides);}showToast(key.toUpperCase()+': '+(quickState[key]?'Aktif':'Nonaktif'));}
+                function toggleAspectRatio(){const ratios=['3:4','16:9','1:1'];quickState.aspect=ratios[(ratios.indexOf(quickState.aspect)+1)%ratios.length];const tile=document.getElementById('qs-aspect');if(tile)tile.textContent=quickState.aspect;const top=document.getElementById('mode-aspect');if(top)top.textContent=quickState.aspect;updateAspectRatioGuide();showToast('Rasio foto: '+quickState.aspect);}
 
         function toggleGridLines() {
             quickState.guides = !quickState.guides;
@@ -2132,6 +2125,7 @@
             toastTimeout = setTimeout(() => toast.classList.add('hidden'), 2400);
         }
 
+        syncModeFeatureControl();
         syncModeFeatureControl();
         updateProBarLabels();
         updateGalleryThumbnail();
