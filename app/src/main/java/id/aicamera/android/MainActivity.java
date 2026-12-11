@@ -315,7 +315,7 @@ public class MainActivity extends Activity {
                 String safeName = (fileName == null || fileName.trim().isEmpty())
                         ? "AiCamera_" + System.currentTimeMillis() + ".webm"
                         : fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
-                String safeMime = (mimeType == null || mimeType.trim().isEmpty()) ? "video/webm" : mimeType;
+                String safeMime = (mimeType != null && mimeType.toLowerCase().contains("mp4")) ? "video/mp4" : "video/webm";
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     ContentValues values = new ContentValues();
