@@ -243,6 +243,11 @@ public class MainActivity extends Activity {
         public void savePhoto(String base64Data, String fileName) {
             savePhotoToDevice(base64Data, fileName);
         }
+
+        @JavascriptInterface
+        public void saveVideo(String base64Data, String fileName, String mimeType) {
+            saveVideoToDevice(base64Data, fileName, mimeType);
+        }
     }
 
     private void savePhotoToDevice(String base64Data, String fileName) {
@@ -300,6 +305,55 @@ public class MainActivity extends Activity {
             }
         }).start();
     }
+
+    private void saveVideoToDevice(String base64Data, String fileName, String mimeType) {
+        new Thread(() -> {
+            Uri savedUri = null;
+            OutputStream output = null;
+            try {
+                byte[] videoBytes = Base64.decode(base64Data, Base64.DEFAULT);
+                String safeName = (fileName == null || fileName.trim().isEmpty())
+                        ? "AiCamera_" + System.currentTimeMillis() + ".webm"
+                        : fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
+                String safeMime = (mimeType == null || mimeType.trim().isEmpty()) ? "video/webm" : mimeType;
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Video.Media.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.Video.Media.MIME_TYPE, safeMime);
+                    values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/AiCamera");
+                    values.put(MediaStore.Video.Media.IS_PENDING, 1);
+                    savedUri = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+                    if (savedUri == null) throw new IllegalStateException("Tidak dapat membuat file video");
+                    output = getContentResolver().openOutputStream(savedUri);
+                    if (output == null) throw new IllegalStateException("Tidak dapat membuka file video");
+                    output.write(videoBytes);
+                    output.flush();
+                    output.close();
+                    output = null;
+                    ContentValues ready = new ContentValues();
+                    ready.put(MediaStore.Video.Media.IS_PENDING, 0);
+                    getContentResolver().update(savedUri, ready, null, null);
+                } else {
+                    File movies = getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+                    File folder = new File(movies, "AiCamera");
+                    if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("Folder video tidak dapat dibuat");
+                    File video = new File(folder, safeName);
+                    output = new FileOutputStream(video);
+                    output.write(videoBytes);
+                    output.flush();
+                    output.close();
+                    output = null;
+                }
+                runOnUiThread(() -> showToast("Video tersimpan di Movies/AiCamera"));
+            } catch (Exception exception) {
+                if (output != null) { try { output.close(); } catch (Exception ignored) { } }
+                if (savedUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) getContentResolver().delete(savedUri, null, null);
+                runOnUiThread(() -> showToast("Gagal menyimpan video. Coba rekam lebih singkat."));
+            }
+        }).start();
+    }
+
 
     @Override
     @SuppressWarnings("deprecation")
