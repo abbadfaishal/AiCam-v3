@@ -661,6 +661,8 @@
         #quick-quality-panel[hidden], #quick-theme-panel[hidden], #quick-settings-grid[hidden] { display:none !important; }
         @media (max-width:390px) { #toolbar-camera-controls { gap:3px !important; } .mode-feature-btn { padding:6px 8px; font-size:9px; } #camera-mode-selector .mode-btn { padding:6px 7px !important; font-size:8.5px !important; } #lens-switcher-pill .z-pill { min-width:35px !important; width:35px; font-size:9px !important; } }
         @media (orientation:portrait) { #camera-control-dock { bottom:calc(7px + env(safe-area-inset-bottom)) !important; gap:5px !important; } #zoom-control-wrapper { bottom:calc(136px + env(safe-area-inset-bottom)) !important; } #top-toolbar { left:7px !important; right:7px !important; } }
+        #camera-viewport[data-show-bokeh="1"] #zoom-control-wrapper { bottom:calc(164px + env(safe-area-inset-bottom)) !important; }
+        #camera-viewport[data-show-bokeh="1"] #camera-control-dock { gap:4px !important; }
 </style>
 </head>
 <body class="w-screen h-screen flex items-center justify-center bg-black">
@@ -1222,7 +1224,7 @@
             const log=document.getElementById('mode-log');if(log){log.textContent=state.logEnabled?'LOG ON':'LOG';log.classList.toggle('is-active',state.logEnabled);}
             const night=document.getElementById('mode-night');if(night){night.textContent=state.nightAuto?'NIGHT AUTO ON':'NIGHT AUTO';night.classList.toggle('is-active',state.nightAuto);}
             const stab=document.getElementById('pill-stab');if(stab){stab.textContent=state.stabMode==='OFF'?'EIS OFF':'AI EIS '+state.stabMode;stab.classList.toggle('is-active',state.stabMode!=='OFF');}
-            const bokeh=document.getElementById('portrait-bokeh-control');const showBokeh=['PORTRAIT','CINEMATIC'].includes(state.cameraMode);if(bokeh)bokeh.classList.toggle('hidden',!showBokeh);
+            const bokeh=document.getElementById('portrait-bokeh-control');const showBokeh=['PORTRAIT','CINEMATIC'].includes(state.cameraMode);if(bokeh)bokeh.classList.toggle('hidden',!showBokeh);const viewport=document.getElementById('camera-viewport');if(viewport)viewport.dataset.showBokeh=showBokeh?'1':'0';
             const overlay=document.getElementById('portrait-bokeh-overlay');if(overlay)overlay.style.display=showBokeh&&state.bokehAmount>0?'block':'none';
             const qTile=document.getElementById('qs-quality-tile');if(qTile)qTile.hidden=!['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode);syncQuickGrid();
         }
@@ -1231,7 +1233,7 @@
         async function toggleTorch(){const track=getCameraVideoTrack();if(!track||!track.getCapabilities||!track.applyConstraints){showToast('Torch tidak didukung kamera ini.');return;}try{const caps=track.getCapabilities();if(!caps||caps.torch!==true){showToast('Kamera ini tidak menyediakan torch melalui Android.');return;}const next=!quickState.flash;await track.applyConstraints({advanced:[{torch:next}]});quickState.flash=next;renderModeFeatureBar();syncQuickGrid();showToast(next?'Torch aktif':'Torch mati');}catch(error){console.warn('Torch tidak tersedia:',error);showToast('Torch gagal diaktifkan pada kamera ini.');}}
         function toggleHDR(){if(['PORTRAIT','CINEMATIC'].includes(state.cameraMode)){showToast('HDR tidak tersedia pada mode ini.');return;}quickState.hdr=!quickState.hdr;renderModeFeatureBar();applyCurrentLutPreview();syncQuickGrid();showToast(quickState.hdr?'HDR look aktif':'HDR look mati');}
         function toggleLogProfile(){if(state.cameraMode==='TIMELAPSE'){showToast('LOG dinonaktifkan untuk Time Lapse.');return;}if(state.cameraMode!=='VIDEO'){showToast('LOG hanya tersedia di mode Video.');return;}state.logEnabled=!state.logEnabled;renderModeFeatureBar();applyCurrentLutPreview();showToast(state.logEnabled?'LOG preview aktif':'LOG preview mati');}
-        function toggleNightAuto(){if(state.cameraMode!=='NIGHT')return;state.nightAuto=!state.nightAuto;renderModeFeatureBar();const track=getCameraVideoTrack();let hardware=false;try{const caps=track&&track.getCapabilities?track.getCapabilities():{};const range=caps&&caps.exposureCompensation;if(state.nightAuto&&range&&track.applyConstraints){track.applyConstraints({advanced:[{exposureCompensation:Number(range.max)||1}]}).catch(()=>{});hardware=true;}}catch(error){}applyCurrentLutPreview();showToast(state.nightAuto?(hardware?'Night Auto aktif • eksposur kamera dinaikkan':'Night Auto preview aktif'):'Night Auto mati');}
+        function toggleNightAuto(){if(state.cameraMode!=='NIGHT')return;state.nightAuto=!state.nightAuto;renderModeFeatureBar();const track=getCameraVideoTrack();let hardware=false;try{const caps=track&&track.getCapabilities?track.getCapabilities():{};const range=caps&&caps.exposureCompensation;if(range&&track&&track.applyConstraints){const exposure=state.nightAuto?(Number(range.max)||1):0;track.applyConstraints({advanced:[{exposureCompensation:exposure}]}).catch(()=>{});hardware=true;}}catch(error){}applyCurrentLutPreview();showToast(state.nightAuto?(hardware?'Night Auto aktif • eksposur kamera dinaikkan':'Night Auto preview aktif'):'Night Auto mati');}
         function setBokehAmount(value){state.bokehAmount=Math.max(0,Math.min(10,Number(value)||0));const amount=document.getElementById('bokeh-value');if(amount)amount.textContent=state.bokehAmount?state.bokehAmount+'/10':'OFF';const overlay=document.getElementById('portrait-bokeh-overlay');if(overlay){overlay.style.setProperty('--bokeh-blur',(state.bokehAmount*.85).toFixed(1)+'px');overlay.style.display=state.bokehAmount>0?'block':'none';}}
         function toggleFilterBar(){const drawer=document.getElementById('filter-drawer'),lut=document.getElementById('lut-drawer');if(!drawer)return;const opening=drawer.classList.contains('hidden');drawer.classList.toggle('hidden',!opening);if(opening&&lut)lut.classList.add('hidden');}
         function selectCameraFilter(code,label){state.filterProfile=code;document.querySelectorAll('.filter-chip').forEach(button=>button.classList.toggle('active',button.textContent.trim()===label));document.getElementById('filter-drawer').classList.add('hidden');applyCurrentLutPreview();showToast('Filter: '+label);}
@@ -1251,7 +1253,7 @@
 
         function createRecordingStream(){
             const sourceStream=videoEl.srcObject;
-            const needsProcessing=state.lutProfile!=='STANDARD'||state.filterProfile!=='STANDARD'||state.logEnabled;
+            const needsProcessing=state.lutProfile!=='STANDARD'||state.filterProfile!=='STANDARD'||state.logEnabled||state.zoomFactor>1||state.bokehAmount>0;
             if(!needsProcessing||!videoEl.captureStream&&!HTMLCanvasElement.prototype.captureStream)return {stream:sourceStream,cleanup:()=>{}};
             const canvas=document.createElement('canvas');
             const sourceWidth=videoEl.videoWidth||1280,sourceHeight=videoEl.videoHeight||720;
@@ -1266,7 +1268,9 @@
                 const custom=state.lutProfile==='CUSTOM_CUBE'&&customLutRenderer&&customLutRenderer.running;
                 const imageSource=custom?document.getElementById('lut-preview-canvas'):videoEl;
                 context.filter=custom?getCreativeFilterString():getLutFilterString();
-                context.drawImage(imageSource,0,0,canvas.width,canvas.height);
+                const srcW=imageSource.videoWidth||imageSource.width,srcH=imageSource.videoHeight||imageSource.height;
+                const zoom=Math.max(1,Number(state.zoomFactor)||1),cropW=srcW/zoom,cropH=srcH/zoom;
+                context.drawImage(imageSource,(srcW-cropW)/2,(srcH-cropH)/2,cropW,cropH,0,0,canvas.width,canvas.height);
             }catch(error){console.warn('Frame warna video gagal diproses:',error);}raf=requestAnimationFrame(draw);};
             draw();
             return {stream:output,cleanup:()=>{running=false;if(raf)cancelAnimationFrame(raf);output.getTracks().forEach(track=>track.stop());}};
@@ -1436,7 +1440,18 @@
             let width=bounds.width,height=bounds.height;if(width/height>ratio)width=height*ratio;else height=width/ratio;
             guide.style.width=Math.round(width)+'px';guide.style.height=Math.round(height)+'px';guide.classList.remove('hidden');
         }
-        function drawAspectPhoto(source,sourceWidth,sourceHeight,ratio,useCssFilter){const sourceRatio=sourceWidth/sourceHeight;let cropWidth=sourceWidth,cropHeight=sourceHeight;if(sourceRatio>ratio)cropWidth=sourceHeight*ratio;else cropHeight=sourceWidth/ratio;const zoom=Math.max(1,Number(state.zoomFactor)||1),sw=cropWidth/zoom,sh=cropHeight/zoom,sx=(sourceWidth-sw)/2,sy=(sourceHeight-sh)/2;const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(cropWidth));canvas.height=Math.max(1,Math.round(cropHeight));const context=canvas.getContext('2d',{alpha:false});if(!context)return null;if(state.cameraFacing==='user'){context.translate(canvas.width,0);context.scale(-1,1);}if(useCssFilter)context.filter=typeof useCssFilter==='string'?useCssFilter:getLutFilterString();context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';context.drawImage(source,sx,sy,sw,sh,0,0,canvas.width,canvas.height);return canvas;}
+        function applyRadialBokeh(canvas,amount){
+            const blurAmount=Math.max(0,Math.min(10,Number(amount)||0));if(!blurAmount)return;
+            const blurred=document.createElement('canvas');blurred.width=canvas.width;blurred.height=canvas.height;
+            const blurContext=blurred.getContext('2d');if(!blurContext)return;
+            blurContext.filter='blur('+(blurAmount*.85).toFixed(1)+'px)';blurContext.drawImage(canvas,0,0);blurContext.filter='none';
+            blurContext.globalCompositeOperation='destination-in';
+            const gradient=blurContext.createRadialGradient(canvas.width*.5,canvas.height*.46,Math.min(canvas.width,canvas.height)*.18,canvas.width*.5,canvas.height*.46,Math.max(canvas.width,canvas.height)*.58);
+            gradient.addColorStop(0,'rgba(0,0,0,0)');gradient.addColorStop(.58,'rgba(0,0,0,0.08)');gradient.addColorStop(1,'rgba(0,0,0,.92)');
+            blurContext.fillStyle=gradient;blurContext.fillRect(0,0,canvas.width,canvas.height);
+            const context=canvas.getContext('2d');context.drawImage(blurred,0,0);
+        }
+                function drawAspectPhoto(source,sourceWidth,sourceHeight,ratio,useCssFilter){const sourceRatio=sourceWidth/sourceHeight;let cropWidth=sourceWidth,cropHeight=sourceHeight;if(sourceRatio>ratio)cropWidth=sourceHeight*ratio;else cropHeight=sourceWidth/ratio;const zoom=Math.max(1,Number(state.zoomFactor)||1),sw=cropWidth/zoom,sh=cropHeight/zoom,sx=(sourceWidth-sw)/2,sy=(sourceHeight-sh)/2;const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(cropWidth));canvas.height=Math.max(1,Math.round(cropHeight));const context=canvas.getContext('2d',{alpha:false});if(!context)return null;if(state.cameraFacing==='user'){context.translate(canvas.width,0);context.scale(-1,1);}if(useCssFilter)context.filter=typeof useCssFilter==='string'?useCssFilter:getLutFilterString();context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';context.drawImage(source,sx,sy,sw,sh,0,0,canvas.width,canvas.height);if(['PORTRAIT','CINEMATIC'].includes(state.cameraMode))applyRadialBokeh(canvas,state.bokehAmount);return canvas;}
                 function captureLivePhotoClip(photo){
             return new Promise(resolve=>{
                 if(!state.livePhotoEnabled||!window.MediaRecorder||!videoEl.srcObject){resolve();return;}
@@ -1691,8 +1706,8 @@
             try{const s=getCameraVideoTrack()?.getSettings?.()||{};const w=Math.min(1920,s.width||1920),h=Math.min(1080,s.height||1080);const size={width:{ideal:w},height:{ideal:h},frameRate:{ideal:30,max:30}};
                 try{replacement=await navigator.mediaDevices.getUserMedia({video:{...size,facingMode:{exact:next}},audio:false});}catch(error){replacement=await navigator.mediaDevices.getUserMedia({video:{...size,facingMode:{ideal:next}},audio:false});}
                 const track=replacement.getVideoTracks()[0];if(!track)throw new Error('Kamera tujuan tidak tersedia.');videoEl.srcObject=new MediaStream([track,...oldAudio]);await videoEl.play();oldVideo.forEach(t=>t.stop());
-                state.cameraFacing=next;state.zoomFactor=1;videoEl.style.transform=next==='user'?'translateZ(0) scaleX(-1)':'translateZ(0) scale(1)';updateQualityFromTrack(track);
-                if(next==='environment')await detectUltrawideSupport();else{state.ultrawideSupported=false;zoomStops=[1,2,3,5];document.getElementById('zpill-0.5')?.classList.add('hidden');drawZoomArcDial();}
+                state.cameraFacing=next;state.zoomFactor=1;quickState.flash=false;videoEl.style.transform=next==='user'?'translateZ(0) scaleX(-1)':'translateZ(0) scale(1)';updateQualityFromTrack(track);
+                if(next==='environment')await detectUltrawideSupport();else{state.ultrawideSupported=false;zoomStops=[1,2,5,10,15,60];document.getElementById('zpill-0.5')?.classList.add('hidden');drawZoomArcDial();}
                 applyCurrentLutPreview();showToast(next==='user'?'Kamera depan aktif':'Kamera belakang aktif');
             }catch(error){if(replacement)replacement.getTracks().forEach(t=>t.stop());console.warn(error);showToast('Kamera tidak dapat diganti pada perangkat ini.');}finally{if(button)button.disabled=false;}
         }
@@ -2026,7 +2041,7 @@
             }
         }
 
-        function syncQuickGrid(){const stabTile=document.getElementById('qs-stab-tile');if(stabTile)stabTile.hidden=!['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode);const stab=document.getElementById('qs-stab');if(stab){stab.textContent=state.stabMode;stab.className=state.stabMode==='OFF'?'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition':'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition';}const hdr=document.getElementById('qs-hdr-tile');if(hdr){hdr.disabled=['PORTRAIT','CINEMATIC'].includes(state.cameraMode);hdr.classList.toggle('opacity-30',hdr.disabled);}const quality=document.getElementById('qs-quality-tile');if(quality)quality.hidden=!['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode);const bokeh=document.getElementById('qs-bokeh');if(bokeh)bokeh.textContent=state.bokehAmount+'/10';}
+        function syncQuickGrid(){const stabTile=document.getElementById('qs-stab-tile');if(stabTile)stabTile.hidden=!['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode);const stab=document.getElementById('qs-stab');if(stab){stab.textContent=state.stabMode;stab.className=state.stabMode==='OFF'?'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition':'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition';}const hdr=document.getElementById('qs-hdr-tile');if(hdr){hdr.disabled=['PORTRAIT','CINEMATIC'].includes(state.cameraMode);hdr.classList.toggle('opacity-30',hdr.disabled);}const quality=document.getElementById('qs-quality-tile');if(quality)quality.hidden=!['VIDEO','CINEMATIC','TIMELAPSE'].includes(state.cameraMode);const bokeh=document.getElementById('qs-bokeh');if(bokeh)bokeh.textContent=state.bokehAmount+'/10';const flash=document.getElementById('qs-flash');if(flash){flash.textContent=quickState.flash?'ON':'OFF';flash.className=quickState.flash?'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-xs font-bold text-black transition':'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white transition';}const hdrValue=document.getElementById('qs-hdr');if(hdrValue){hdrValue.className=quickState.hdr?'w-12 h-12 rounded-full bg-[#FFD60A] flex items-center justify-center text-[10px] font-bold text-black transition':'w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white transition';}}
                 function toggleQuickItem(key){if(key==='flash'){toggleTorch();return;}if(key==='hdr'){toggleHDR();return;}quickState[key]=!quickState[key];const el=document.getElementById('qs-'+key);if(key==='timer'&&el)el.textContent=quickState.timer?'ON':'OFF';if(key==='guides'){document.getElementById('grid-overlay').classList.toggle('hidden',!quickState.guides);}showToast(key.toUpperCase()+': '+(quickState[key]?'Aktif':'Nonaktif'));}
                 function toggleAspectRatio(){const ratios=['3:4','16:9','1:1'];quickState.aspect=ratios[(ratios.indexOf(quickState.aspect)+1)%ratios.length];const tile=document.getElementById('qs-aspect');if(tile)tile.textContent=quickState.aspect;const top=document.getElementById('mode-aspect');if(top)top.textContent=quickState.aspect;updateAspectRatioGuide();showToast('Rasio foto: '+quickState.aspect);}
 
