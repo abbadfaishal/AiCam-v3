@@ -1254,23 +1254,37 @@
         function createRecordingStream(){
             const sourceStream=videoEl.srcObject;
             const needsProcessing=state.lutProfile!=='STANDARD'||state.filterProfile!=='STANDARD'||state.logEnabled||state.zoomFactor>1||state.bokehAmount>0;
-            if(!needsProcessing||!videoEl.captureStream&&!HTMLCanvasElement.prototype.captureStream)return {stream:sourceStream,cleanup:()=>{}};
-            const canvas=document.createElement('canvas');
-            const sourceWidth=videoEl.videoWidth||1280,sourceHeight=videoEl.videoHeight||720;
-            const scale=Math.min(1,2560/Math.max(sourceWidth,sourceHeight));
-            canvas.width=Math.max(1,Math.round(sourceWidth*scale));canvas.height=Math.max(1,Math.round(sourceHeight*scale));
+            if(!needsProcessing||!HTMLCanvasElement.prototype.captureStream)return {stream:sourceStream,cleanup:()=>{}};
+            const imageWidth=videoEl.videoWidth||1280,imageHeight=videoEl.videoHeight||720,ratio=currentCaptureAspectRatio();
+            let cropWidth=imageWidth,cropHeight=imageHeight;if(imageWidth/imageHeight>ratio)cropWidth=imageHeight*ratio;else cropHeight=imageWidth/ratio;
+            const zoom=Math.max(1,Number(state.zoomFactor)||1),cropSourceW=cropWidth/zoom,cropSourceH=cropHeight/zoom;
+            const scale=Math.min(1,2560/Math.max(cropWidth,cropHeight));
+            const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(cropWidth*scale));canvas.height=Math.max(1,Math.round(cropHeight*scale));
             const context=canvas.getContext('2d',{alpha:false});if(!context)return {stream:sourceStream,cleanup:()=>{}};
-            const fps=Math.max(15,Math.min(60,Number(state.fps)||30));
-            const output=canvas.captureStream(fps);
+            const blurCanvas=state.bokehAmount>0&&state.cameraMode==='CINEMATIC'?document.createElement('canvas'):null;
+            let blurContext=null;if(blurCanvas){blurCanvas.width=canvas.width;blurCanvas.height=canvas.height;blurContext=blurCanvas.getContext('2d');}
+            const fps=Math.max(15,Math.min(60,Number(state.fps)||30));const output=canvas.captureStream(fps);
             if(sourceStream&&sourceStream.getAudioTracks)sourceStream.getAudioTracks().forEach(track=>output.addTrack(track));
             let running=true,raf=0;
             const draw=()=>{if(!running)return;try{
                 const custom=state.lutProfile==='CUSTOM_CUBE'&&customLutRenderer&&customLutRenderer.running;
                 const imageSource=custom?document.getElementById('lut-preview-canvas'):videoEl;
-                context.filter=custom?getCreativeFilterString():getLutFilterString();
                 const srcW=imageSource.videoWidth||imageSource.width,srcH=imageSource.videoHeight||imageSource.height;
-                const zoom=Math.max(1,Number(state.zoomFactor)||1),cropW=srcW/zoom,cropH=srcH/zoom;
-                context.drawImage(imageSource,(srcW-cropW)/2,(srcH-cropH)/2,cropW,cropH,0,0,canvas.width,canvas.height);
+                const sx=(srcW-cropSourceW)/2,sy=(srcH-cropSourceH)/2;
+                const filter=custom?getCreativeFilterString():getLutFilterString();
+                context.save();context.filter=filter;
+                if(state.cameraFacing==='user'){context.translate(canvas.width,0);context.scale(-1,1);}
+                context.drawImage(imageSource,sx,sy,cropSourceW,cropSourceH,0,0,canvas.width,canvas.height);context.restore();
+                if(blurContext&&state.bokehAmount>0&&state.cameraMode==='CINEMATIC'){
+                    blurContext.clearRect(0,0,canvas.width,canvas.height);
+                    blurContext.filter=(filter==='none'?'':filter+' ')+'blur('+(state.bokehAmount*1.25).toFixed(1)+'px)';
+                    if(state.cameraFacing==='user'){blurContext.save();blurContext.translate(canvas.width,0);blurContext.scale(-1,1);blurContext.drawImage(imageSource,sx,sy,cropSourceW,cropSourceH,0,0,canvas.width,canvas.height);blurContext.restore();}
+                    else blurContext.drawImage(imageSource,sx,sy,cropSourceW,cropSourceH,0,0,canvas.width,canvas.height);
+                    blurContext.filter='none';blurContext.globalCompositeOperation='destination-in';
+                    const gradient=blurContext.createRadialGradient(canvas.width*.5,canvas.height*.46,Math.min(canvas.width,canvas.height)*.18,canvas.width*.5,canvas.height*.46,Math.max(canvas.width,canvas.height)*.58);
+                    gradient.addColorStop(0,'rgba(0,0,0,0)');gradient.addColorStop(.58,'rgba(0,0,0,.08)');gradient.addColorStop(1,'rgba(0,0,0,.92)');
+                    blurContext.fillStyle=gradient;blurContext.fillRect(0,0,canvas.width,canvas.height);blurContext.globalCompositeOperation='source-over';context.drawImage(blurCanvas,0,0);
+                }
             }catch(error){console.warn('Frame warna video gagal diproses:',error);}raf=requestAnimationFrame(draw);};
             draw();
             return {stream:output,cleanup:()=>{running=false;if(raf)cancelAnimationFrame(raf);output.getTracks().forEach(track=>track.stop());}};
